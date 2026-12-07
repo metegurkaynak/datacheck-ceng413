@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block title %}Test cases{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">DEFINE THE CHECKS</div><h1>Test cases</h1><p>Link each check to a requirement and describe its expected result.</p></div>{% if not project.is_archived %}<a class="button" href="{% url 'test_create' project.pk %}">＋ New test case</a>{% endif %}</div>
+<section class="panel"><form class="filters" method="get"><input type="search" name="q" value="{{ q }}" placeholder="Search test cases…" aria-label="Search test cases"><button class="button button--secondary" type="submit">Search</button></form>{% include 'core/partials/tests_table.html' %}</section>
+{% endblock %}

@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.py[cod]
+var/
+staticfiles/
+.env*
+!.env.example
+.local.env
+*.log
+.coverage
+htmlcov/
+.pytest_cache/
+.DS_Store
+Thumbs.db

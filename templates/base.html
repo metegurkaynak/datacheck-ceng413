@@ -1,0 +1,35 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>{% block title %}DataCheck{% endblock %} · CSV quality workspace</title>
+  <link rel="stylesheet" href="{% static 'core/app.css' %}">
+  <script src="{% static 'core/app.js' %}" defer></script>
+</head>
+<body{% if board_url %} data-board-url="{{ board_url }}"{% endif %}>
+  <aside class="sidebar">
+    <a class="brand" href="{% url 'dashboard' %}"><span class="brand-mark">D<span>✓</span></span><span>DataCheck<small>QUALITY WORKSPACE</small></span></a>
+    <div class="sidebar-label">WORKSPACE</div>
+    <a class="side-link" href="{% url 'dashboard' %}"><span>▦</span> All projects</a>
+    {% if project %}
+    <div class="sidebar-label">CURRENT PROJECT</div>
+    <div class="current-project">{{ project.name }}</div>
+    <a class="side-link" href="{% url 'project_detail' project.pk %}"><span>≡</span> Requirements</a>
+    <a class="side-link" href="{% url 'sprint_list' project.pk %}"><span>◷</span> Sprints & board</a>
+    <a class="side-link" href="{% url 'test_list' project.pk %}"><span>✓</span> Test cases</a>
+    <a class="side-link" href="{% url 'history' project.pk %}"><span>↺</span> Run history</a>
+    {% endif %}
+  </aside>
+  <div class="shell">
+    <header class="topbar"><div><span class="muted">Workspace</span><span class="breadcrumb">/</span>{% if project %}{{ project.name }}{% else %}Overview{% endif %}</div><span class="course-pill">CSV data quality</span></header>
+    <main id="main">
+      {% if project.is_archived %}<div class="notice">This project is archived. Its history is preserved; restore the project to make changes.</div>{% endif %}
+      {% for message in messages %}<div class="notice notice--success" role="status">{{ message }}</div>{% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

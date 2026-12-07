@@ -1,0 +1,38 @@
+{
+  "server": "Gunicorn from clean runtime-only environment",
+  "http_workflow": [
+    {
+      "file": "invalid_products.csv",
+      "steps": [
+        "PASSED",
+        "FAILED"
+      ],
+      "run_path": "/runs/5/",
+      "counts": {
+        "total": 3,
+        "verified": 2,
+        "failed": 1,
+        "waiting": 0
+      }
+    },
+    {
+      "file": "valid_products.csv",
+      "steps": [
+        "PASSED",
+        "PASSED"
+      ],
+      "run_path": "/runs/6/",
+      "counts": {
+        "total": 3,
+        "verified": 3,
+        "failed": 0,
+        "waiting": 0
+      }
+    }
+  ],
+  "hashed_static_css_http": 200,
+  "production_mode_template_render": 200,
+  "database_readiness_http": 200,
+  "local_sqlite_history_survives_server_restart": true,
+  "browser_visual_check": "Not executed: browser binary unavailable and download blocked by environment."
+}

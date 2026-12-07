@@ -1,0 +1,5 @@
+product_id,product_name,price
+P001,Pencil,25
+P002,Notebook,-10
+P001,Eraser,15
+,Ruler,20

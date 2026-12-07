@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block title %}Review run #{{ run.pk }}{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">QA REVIEW · RUN #{{ run.pk }}</div><h1>Review the observations</h1><p>{{ run.test_title }} · {{ run.file_name }} · {{ run.row_count }} rows</p></div><span class="badge badge--waiting">Awaiting QA review</span></div>
+{% if run.definition_version != run.test_case.definition_version %}<div class="notice">The test definition changed after this run started. You can save this historical run; execute the current definition to update its current status.</div>{% endif %}
+<p class="description">Check each observation and record the QA result. Explain any decision that differs from an automated check.</p>
+<form method="post" class="stack">{% csrf_token %}{{ form.non_field_errors }}{% for card in cards %}<section class="panel padded"><div class="section-heading flush"><h2>Step {{ card.result.position }} · {{ card.result.instruction }}</h2></div><p><strong>Expected:</strong> {{ card.result.expected_result }}</p>{% include 'core/partials/observation.html' with result=card.result %}<div class="review-fields"><div class="field"><label for="{{ card.status_field.id_for_label }}">QA result</label>{{ card.status_field }}{{ card.status_field.errors }}</div><div class="field"><label for="{{ card.note_field.id_for_label }}">Explanation</label>{{ card.note_field }}{{ card.note_field.errors }}</div></div></section>{% endfor %}<div class="form-actions"><button class="button" type="submit">Save QA results</button><a class="button button--secondary" href="{% url 'test_detail' run.test_case_id %}">Review later</a><span class="muted">Saving updates the requirement and sprint board.</span></div></form>
+{% endblock %}

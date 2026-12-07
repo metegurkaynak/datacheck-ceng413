@@ -1,0 +1,14 @@
+.git
+.venv
+var
+staticfiles
+__pycache__
+**/__pycache__
+*.py[cod]
+.env*
+.local.env
+*.log
+*.zip
+.github
+docs
+*.md

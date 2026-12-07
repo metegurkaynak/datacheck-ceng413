@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}{{ sprint.name }}{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">SPRINT BOARD · {{ sprint.get_state_display }}</div><h1>{{ sprint.name }}</h1><p>{{ sprint.goal }}</p></div>{% if not project.is_archived %}<a class="button" href="{% url 'sprint_edit' sprint.pk %}">Manage sprint & requirements</a>{% endif %}</div>
+{% include 'core/partials/stats.html' %}
+<div class="section-heading"><h2>Requirements in this sprint</h2><span class="live-note"><span class="dot"></span> Live status</span></div>
+<section class="panel">{% include 'core/partials/requirements_table.html' %}</section>
+<p class="muted">Sprint planning state and test results are separate. Passing tests does not automatically close the sprint.</p>
+{% endblock %}

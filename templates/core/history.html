@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block title %}Run history{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">KEEP THE EVIDENCE</div><h1>Run history</h1><p>Each delivery gets a new run. Saved results remain attached to their original definitions.</p></div></div>
+<section class="panel">{% include 'core/partials/runs_table.html' %}</section>
+{% endblock %}

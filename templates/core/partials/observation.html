@@ -1,0 +1,3 @@
+<div class="observation"><span class="eyebrow">AUTOMATED OBSERVATION</span><p>{{ result.observation.message }}</p>{% include 'core/partials/status.html' with status=result.suggested_status %}
+{% if result.observation.examples %}<div class="table-wrap compact"><table><thead><tr><th>CSV line</th><th>Value</th><th>Issue</th></tr></thead><tbody>{% for example in result.observation.examples %}<tr><td>{{ example.row }}</td><td><code>{{ example.value|default:'(empty)' }}</code></td><td>{{ example.reason }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+</div>

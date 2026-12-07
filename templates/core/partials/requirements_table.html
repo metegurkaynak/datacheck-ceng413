@@ -1,0 +1,9 @@
+<div class="table-wrap"><table>
+  <thead><tr><th>Requirement</th><th>Epic</th><th>Tests</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for requirement in requirements %}<tr>
+    <td><a class="table-title" href="{% url 'requirement_detail' requirement.pk %}">{{ requirement.title }}</a><small class="block muted">{{ requirement.code }}</small></td>
+    <td>{{ requirement.epic.title }}</td><td>{{ requirement.test_cases.count }}</td>
+    <td data-requirement-status="{{ requirement.pk }}">{% include 'core/partials/status.html' with status=requirement.current_status %}</td>
+    <td><a class="text-link" href="{% url 'requirement_detail' requirement.pk %}">Open →</a></td>
+  </tr>{% empty %}<tr><td colspan="5"><div class="empty">No requirements in this view yet.</div></td></tr>{% endfor %}</tbody>
+</table></div>
