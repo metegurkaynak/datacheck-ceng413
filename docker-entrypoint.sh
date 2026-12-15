@@ -11,6 +11,7 @@ exec gunicorn config.wsgi:application \
     --threads 2 \
     --timeout 30 \
     --graceful-timeout 20 \
+    --no-control-socket \
     --access-logfile - \
     --error-logfile - \
     --worker-tmp-dir /tmp

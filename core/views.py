@@ -282,13 +282,17 @@ def run_create(request, pk):
     test = get_object_or_404(TestCase.objects.select_related("requirement__epic__project"), pk=pk)
     project = test.requirement.epic.project
     ensure_writable(project, test.requirement.epic)
-    form = forms.CSVUploadForm(request.POST or None, request.FILES or None)
+    form = (
+        forms.CSVUploadForm(request.POST, request.FILES)
+        if request.method == "POST"
+        else forms.CSVUploadForm()
+    )
     if request.method == "POST" and form.is_valid():
         try:
             run = create_run(test, form.cleaned_data["file"])
             return redirect("run_review", pk=run.pk)
         except (CSVValidationError, ValidationError) as exc:
-            form.add_error(None, exc)
+            form.add_error(None, exc if isinstance(exc, ValidationError) else str(exc))
     return render(request, "core/upload.html", {"form": form, "test": test, "project": project})
 
 

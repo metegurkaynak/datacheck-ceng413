@@ -80,7 +80,13 @@ class Requirement(models.Model):
 
     @property
     def code(self):
-        return f"REQ-{self.pk:03d}"
+        if self.pk is None:
+            return "REQ-NEW"
+        project_number = Requirement.objects.filter(
+            epic__project_id=self.epic.project_id,
+            pk__lte=self.pk,
+        ).count()
+        return f"REQ-{project_number:03d}"
 
     @property
     def current_status(self):

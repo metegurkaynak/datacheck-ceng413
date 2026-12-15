@@ -58,7 +58,9 @@ def parse_csv(content, *, max_bytes=1048576, max_rows=5000):
     return CSVData(headers, tuple(rows), tuple(line_numbers), hashlib.sha256(content).hexdigest())
 
 
-NUMBER_PATTERN = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?\Z")
+NUMBER_PATTERN = re.compile(
+    r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\Z"
+)
 
 
 def finite_number(value):

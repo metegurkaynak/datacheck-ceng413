@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}{{ requirement.code }}{% endblock %}
 {% block content %}
-<div class="page-heading"><div><div class="eyebrow">{{ requirement.code }} · {{ requirement.epic.title }}</div><h1>{{ requirement.title }}</h1><div class="actions">{% include 'core/partials/status.html' with status=requirement.current_status %}</div></div>{% if not project.is_archived and not requirement.epic.is_archived %}<a class="button button--secondary" href="{% url 'requirement_edit' requirement.pk %}">Edit requirement</a>{% endif %}</div>
+<div class="page-heading"><div><div class="eyebrow">{{ requirement.code }} · {{ requirement.epic.title }}</div><div class="requirement-title-row"><h1>{{ requirement.title }}</h1>{% include 'core/partials/status.html' with status=requirement.current_status %}</div></div>{% if not project.is_archived and not requirement.epic.is_archived %}<a class="button button--secondary" href="{% url 'requirement_edit' requirement.pk %}">Edit requirement</a>{% endif %}</div>
 <div class="detail-grid"><section class="panel padded"><h2>Acceptance criteria</h2><p>{{ requirement.acceptance_criteria|linebreaksbr }}</p></section><section class="panel padded"><h2>Description</h2><p>{{ requirement.description|default:'No additional description.'|linebreaksbr }}</p></section></div>
 <div class="section-heading"><h2>Linked test cases</h2>{% if not project.is_archived and not requirement.epic.is_archived %}<a class="button" href="{% url 'test_create' project.pk %}?requirement={{ requirement.pk }}">＋ New test case</a>{% endif %}</div>
 <section class="panel">{% include 'core/partials/tests_table.html' %}</section>
