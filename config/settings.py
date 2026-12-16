@@ -20,6 +20,17 @@ if not SECRET_KEY:
     SECRET_KEY = secrets.token_urlsafe(48)
 
 ALLOWED_HOSTS = [x.strip() for x in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]").split(",") if x.strip()]
+
+if os.getenv("KUBERNETES_SERVICE_HOST"):
+    import socket
+
+    try:
+        ALLOWED_HOSTS.extend(
+            socket.gethostbyname_ex(socket.gethostname())[2]
+        )
+    except socket.gaierror:
+        pass
+    
 CSRF_TRUSTED_ORIGINS = [x.strip() for x in os.getenv("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if x.strip()]
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
