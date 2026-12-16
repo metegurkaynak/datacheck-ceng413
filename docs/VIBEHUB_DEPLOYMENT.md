@@ -1,8 +1,10 @@
-# VibeHub deployment preparation
+# VibeHub deployment
 
-This package has not been deployed to VibeHub. The local environment does not supply a VibeHub project connection or deployment credentials. These instructions define the application's platform contract without assuming undocumented VibeHub UI fields.
+[Open DataCheck](https://ceng413-230212058.okan-uni.atptech.services/) · [Verification record](VERIFICATION.md)
 
-## Before platform actions
+The web service uses port 8080 and managed PostgreSQL. Kubernetes probes can send the pod IP as the HTTP host. When KUBERNETES_SERVICE_HOST is present, Django adds the local IP addresses resolved from the pod hostname to its allowed hosts. Keep the public hostname configured separately.
+
+## Deployment checklist
 
 1. Review the code and run the tests and dependency audit from README.
 2. Use the Dockerfile as the container build entry point.

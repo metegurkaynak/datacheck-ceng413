@@ -2,8 +2,8 @@
 
 CSV data quality and requirements, sprint, and test tracking for CENG413 — Software Quality Standards.
 
-**Team:** Mete Gürkaynak and Bilal Can Uğur (230212003).  
-**Version:** 0.1.0 — first implementation baseline.  
+**Team:** Mete Gürkaynak (230212058) and Bilal Can Uğur (230212003).  
+**[Live application](https://ceng413-230212058.okan-uni.atptech.services/)** · [GitHub Actions](https://github.com/metegurkaynak/datacheck-ceng413/actions) · [Verification](docs/VERIFICATION.md)  
 **Interface and project documentation:** English. See `QUICKSTART.md` for Windows setup.
 
 ## What the application does
@@ -46,7 +46,13 @@ sh start-local.sh
 
 The local launchers use SQLite only for development. Persistent deployment data belongs in PostgreSQL on VibeHub.
 
-## First demo
+## Live demo
+
+Use synthetic data only. The public demo has no per-user access controls. Open **Product Data Migration → Sprint 1 – Data Quality Validation**. Select **Required Product Fields** to compare the CSV test and the manual review. In **Run history**, compare runs #1 and #2 to see the original price error and the corrected delivery. The board reflects current results and may change after further runs.
+
+A test with only manual steps can run without a file. Inspect the data separately, record the QA decision and explain the evidence. The automated observation remains **Not run**. History displays **(manual run)** with zero uploaded rows. Any automated step requires a CSV.
+
+## Local demo with seed data
 
 1. Open **Product Data Migration**. Synthetic seed data starts with two verified requirements and one failed price requirement.
 2. Open **Sprints & board → Sprint 1 — Basic data acceptance** in another tab.
@@ -77,7 +83,7 @@ Changes to a test definition, its steps, or its requirement invalidate its curre
 - At least one data row; up to 1 MiB and 5,000 data rows. Blank physical lines are skipped.
 - Surrounding whitespace is trimmed. Identifiers are compared case-sensitively.
 - A uniqueness check ignores empty cells; use a required-field step to check them. Duplicate counts count occurrences after the first.
-- Numbers use a period as the decimal separator. Currency text, thousands separators, NaN, and infinity fail numeric checks. Scientific notation is accepted if finite.
+- Numbers use ASCII digits and a period as the decimal separator. Currency text, thousands separators, NaN, and infinity fail numeric checks. Scientific notation is accepted if finite.
 - Range bounds are inclusive; at least one bound is required. Non-numeric values also fail a numeric-range check.
 - A missing target column fails that step with a clear explanation.
 - Error counts include all failing rows; at most 20 examples per step are retained. Reported line numbers refer to physical CSV lines, including the header.
@@ -166,7 +172,7 @@ See `docs/VIBEHUB_DEPLOYMENT.md` for the exact environment contract. Key setting
 
 This first version is a shared course-demo workspace. Login and project-level roles, evidence attachments, AI features, Excel, automatic correction, and large-file processing remain outside its scope. PM, BA, and QA workflows are implemented without pretending that two developers require three accounts.
 
-Native Python checks and packaging are distinct from Docker/CI/VibeHub verification. Consult `docs/VERIFICATION.md` for what has actually been executed. Do not describe generated code as reviewed by the students until both team members have inspected and understood it. Record real assistance and corrections in `AI_USAGE_LOG.md`.
+See [verification results](docs/VERIFICATION.md), [course requirements](docs/REQUIREMENTS_MAPPING.md) and the [AI usage log](AI_USAGE_LOG.md).
 
 ## Technical references
 
