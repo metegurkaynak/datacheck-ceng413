@@ -5,17 +5,20 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     DJANGO_DEBUG=0 \
     PORT=8080
 
-# Apply available operating system security updates
+# Apply operating system security updates
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \
-    && rm -rf /var/lib/apt/lists/* \
-    && python -m pip install --no-cache-dir --upgrade "pip==26.3.1"
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
 COPY requirements.txt ./
 
-RUN pip install --no-cache-dir -r requirements.txt \
+# Install dependencies and remove unused packaging tools
+RUN python -m pip install --no-cache-dir --upgrade "pip==26.3.1" \
+    && python -m pip install --no-cache-dir -r requirements.txt \
+    && python -m pip check \
+    && python -m pip uninstall -y setuptools pip \
     && groupadd --gid 10001 datacheck \
     && useradd --uid 10001 --gid 10001 --no-create-home datacheck
 
