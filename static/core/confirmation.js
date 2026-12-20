@@ -3,12 +3,21 @@
 const itemDialog = document.getElementById("item-dialog");
 if (itemDialog && typeof itemDialog.showModal === "function") {
   const content = itemDialog.querySelector(".dialog-content");
+  function setContent(node) {
+    content.textContent = "";
+    if (node) content.appendChild(node);
+  }
   const closeButton = itemDialog.querySelector(".dialog-close");
   // A direct visit or a missed click handler should still use the same dialog.
-  const standalone = document.querySelector("main .confirm-body");
+  const standalone = document.querySelector("main section[data-item-confirmation]");
+  let itemURL = standalone ? location.origin + location.pathname : null;
+  function matchesAction(form) {
+    return form && form.method === "post" && form.action === itemURL &&
+      form.querySelector('input[type="hidden"][name="confirm"]');
+  }
   const returnLink = document.querySelector("main .back-link");
   if (standalone && returnLink) {
-    content.replaceChildren(standalone);
+    setContent(standalone);
     itemDialog.showModal();
     (standalone.querySelector("input[type=password], [data-dismiss]") || closeButton).focus();
   }
@@ -23,7 +32,7 @@ if (itemDialog && typeof itemDialog.showModal === "function") {
     panel.querySelector("h1").textContent = form.dataset.confirm;
     panel.querySelector("p").textContent = form.dataset.detail;
     panel.querySelector("[data-proceed]").textContent = form.dataset.action;
-    content.replaceChildren(panel);
+    setContent(panel);
     itemDialog.showModal();
     content.querySelector("[data-dismiss]").focus();
   }, true);
@@ -35,14 +44,16 @@ if (itemDialog && typeof itemDialog.showModal === "function") {
     message.id = "confirm-title";
     message.setAttribute("role", "status");
     message.textContent = text;
-    content.replaceChildren(message);
+    setContent(message);
   }
 
   async function showConfirmation(response) {
     const page = new DOMParser().parseFromString(await response.text(), "text/html");
-    const section = page.querySelector(".confirm-body");
+    const section = page.querySelector("section[data-item-confirmation]");
     if (!section) throw new Error("Confirmation unavailable");
-    content.replaceChildren(section);
+    const form = section.querySelector("form");
+    if (form && !matchesAction(form)) throw new Error("Unexpected confirmation action");
+    setContent(section);
     const alert = section.querySelector("[data-wait]");
     if (alert && Number(alert.dataset.wait)) {
       keyCountdown(alert, Number(alert.dataset.wait), section.querySelector("button[type=submit]"));
@@ -54,12 +65,15 @@ if (itemDialog && typeof itemDialog.showModal === "function") {
     const trigger = event.target.closest("button[data-confirm-item]");
     if (!trigger || event.defaultPrevented || itemDialog.open) return;
     event.preventDefault();
+    const target = new URL(trigger.dataset.confirmItem, location.href);
+    if (target.origin !== location.origin) return;
+    itemURL = target.href;
     loading = new AbortController();
     const signal = loading.signal;
     showMessage("Loading…");
     itemDialog.showModal();
     try {
-      const response = await fetch(trigger.dataset.confirmItem, { signal, cache: "no-store" });
+      const response = await fetch(itemURL, { signal, cache: "no-store", headers: { "X-Item-Dialog": "1" } });
       if (!signal.aborted) await showConfirmation(response);
     } catch {
       if (!signal.aborted) showMessage("Could not open this item. Refresh the page and try again.");
@@ -80,22 +94,28 @@ if (itemDialog && typeof itemDialog.showModal === "function") {
     if (submitting) event.preventDefault();
   });
   itemDialog.addEventListener("close", () => {
+    if (itemDialog.open) return;
+    itemURL = null;
     if (standalone && returnLink) location.replace(returnLink.href);
     draftForm = null;
     loading?.abort();
-    content.replaceChildren();
+    setContent();
   });
 
   itemDialog.addEventListener("submit", async event => {
     event.preventDefault();
     if (submitting) return;
+    if (!matchesAction(event.target)) {
+      showMessage("Could not open this item. Refresh the page and try again.");
+      return;
+    }
     submitting = true;
     closeButton.disabled = true;
     const form = event.target;
     const button = form.querySelector("button[type=submit]");
     button.disabled = true;
     try {
-      const response = await fetch(form.action, {
+      const response = await fetch(itemURL, {
         method: "POST", body: new FormData(form), headers: { "X-Item-Dialog": "1" }
       });
       if (response.ok && response.headers.get("content-type")?.includes("application/json")) {

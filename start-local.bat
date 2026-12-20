@@ -18,6 +18,18 @@ set "DATABASE_URL="
 if not defined DJANGO_SECRET_KEY (
     for /f "delims=" %%K in ('.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"') do set "DJANGO_SECRET_KEY=%%K"
 )
+if not defined DATACHECK_EDITOR_KEY (
+    for /f "delims=" %%K in ('.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(24))"') do (
+        set "DATACHECK_EDITOR_KEY=%%K"
+        echo Temporary local DATACHECK_EDITOR_KEY: %%K
+    )
+)
+if not defined DATACHECK_EVIDENCE_KEY (
+    for /f "delims=" %%K in ('.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(24))"') do (
+        set "DATACHECK_EVIDENCE_KEY=%%K"
+        echo Temporary local DATACHECK_EVIDENCE_KEY: %%K
+    )
+)
 if not defined DATACHECK_TRASH_KEY (
     for /f "delims=" %%K in ('.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(24))"') do (
         set "DATACHECK_TRASH_KEY=%%K"

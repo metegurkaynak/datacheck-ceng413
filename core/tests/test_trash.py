@@ -13,6 +13,8 @@ from core.trash import purge_expired
 @override_settings(TRASH_KEY="test-key")
 class TrashTests(TestCase):
     def setUp(self):
+        self.enterContext(self.settings(EDITOR_KEY="fixture-editor"))
+        self.assertEqual(self.client.post("/editing/unlock/", {"editor_key": "fixture-editor"}).status_code, 200)
         self.project = Project.objects.create(name="Products")
         self.epic = Epic.objects.create(project=self.project, title="Prices")
         self.req = Requirement.objects.create(epic=self.epic, title="Positive prices")
@@ -107,6 +109,7 @@ class TrashTests(TestCase):
         self.change("evidence", self.file, "restore")
         self.change("run", self.run)
         with patch("core.trash.timezone.now", return_value=timezone.now()+timedelta(days=15, seconds=1)):
+            self.assertEqual(self.client.post("/editing/unlock/", {"editor_key": "fixture-editor"}).status_code, 200)
             response = self.client.post(reverse("trash_change", args=["run", self.run.pk, "restore"]),
                                         {"confirm": "restore", "trash_key": "test-key"})
             self.assertEqual(response.status_code, 410)
@@ -161,6 +164,28 @@ class TrashTests(TestCase):
             url = reverse("trash_change", args=["sprint", self.sprint.pk, action])
             self.assertContains(page, f'data-confirm-item="{url}"')
             self.assertNotContains(page, f'href="{url}"')
+
+    def test_dialog_cannot_include_switch_to_viewer(self):
+        for kind, obj in [("project", self.project), ("epic", self.epic),
+                          ("sprint", self.sprint), ("requirement", self.req),
+                          ("test", self.case), ("step", self.step),
+                          ("run", self.run), ("evidence", self.file)]:
+            url = reverse("trash_change", args=[kind, obj.pk, "move"])
+            page = self.client.get(url, HTTP_X_ITEM_DIALOG="1")
+            self.assertContains(page, "data-item-confirmation", count=1)
+            self.assertContains(page, "<form ", count=1)
+            self.assertContains(page, f'action="{url}"')
+            self.assertNotContains(page, "Switch to Viewer")
+        self.change("sprint", self.sprint)
+        for action in ("restore", "purge"):
+            url = reverse("trash_change", args=["sprint", self.sprint.pk, action])
+            for i in range(5):
+                page = self.client.post(url, {"confirm": action, "trash_key":"wrong"}, HTTP_X_ITEM_DIALOG="1")
+                status = 429 if i == 4 else 403
+                self.assertContains(page, f'action="{url}"', status_code=status)
+                self.assertNotContains(page, "Switch to Viewer", status_code=status)
+            from core.models import KeyAttempts
+            KeyAttempts.objects.all().delete()
 
     def test_active_views_offer_trash(self):
         for kind, obj in [("requirement",self.req),("test",self.case),("sprint",self.sprint),("project",self.project)]:
@@ -277,7 +302,9 @@ class TrashTests(TestCase):
                 self.assertEqual(blocked["Retry-After"], str(minutes * 60))
                 self.assertContains(self.client.get(url), 'Too many incorrect')
                 self.assertEqual(self.client.post(url, {"confirm":"move", "trash_key":"test-key"}).status_code,429)
-                self.assertNotContains(Client().get(url), 'Too many incorrect')
+                other = Client()
+                other.post("/editing/unlock/", {"editor_key": "fixture-editor"})
+                self.assertNotContains(other.get(url), 'Too many incorrect')
             now += timedelta(minutes=minutes)
         with patch("core.key_limits.timezone.now", return_value=now):
             self.assertEqual(self.client.post(url, {"confirm":"move", "trash_key":"test-key"}).status_code,302)

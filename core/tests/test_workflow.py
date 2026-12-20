@@ -32,6 +32,8 @@ class StatusRuleTests(SimpleTestCase):
 
 class WorkflowTests(DjangoTestCase):
     def setUp(self):
+        self.enterContext(self.settings(EDITOR_KEY="fixture-editor"))
+        self.assertEqual(self.client.post("/editing/unlock/", {"editor_key": "fixture-editor"}).status_code, 200)
         self.project = Project.objects.create(name="Migration")
         self.epic = Epic.objects.create(project=self.project, title="Prices")
         self.requirement = Requirement.objects.create(epic=self.epic, title="Prices are acceptable", acceptance_criteria="Finite prices at least zero.")
@@ -166,6 +168,9 @@ class WorkflowTests(DjangoTestCase):
         client = Client(enforce_csrf_checks=True)
         url = reverse("project_create")
         self.assertEqual(client.post(url, {"name": "Blocked"}).status_code, 403)
+        client.get("/")
+        client.post("/editing/unlock/", {"editor_key": "fixture-editor",
+                                        "csrfmiddlewaretoken": client.cookies["csrftoken"].value})
         client.get(url)
         token = client.cookies["csrftoken"].value
         self.assertEqual(client.post(url, {"name": "Allowed", "csrfmiddlewaretoken": token}).status_code, 302)

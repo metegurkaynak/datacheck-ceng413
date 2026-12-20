@@ -1,0 +1,30 @@
+<section class="panel confirm-body" data-item-confirmation>
+  <div class="eyebrow{% if permanent %} purge-label{% endif %}">{% if permanent %}<svg class="purge-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 1.8 21h20.4L12 3Z"/><path d="M12 9v5m0 3v.1"/></svg>{% endif %}<span>{{ label|upper }} · #{{ item_id }}</span></div>
+  <h1 id="confirm-title">{% if permanent %}Permanently Delete This Item?{% elif restoring %}Restore {{ label }}?{% else %}Delete This Item?{% endif %}</h1>
+  <h2>{{ name }}</h2>
+  <div id="confirm-description">
+    {% if permanent %}
+      <p class="purge-warning" role="alert">This action cannot be undone.</p>
+      <p><strong>What will be deleted:</strong> {{ scope }}</p>
+    {% elif restoring %}<p>This item will be restored to its original location.</p>
+    {% else %}<p><strong>Included:</strong> {{ scope }}</p>
+      <p>You can restore this item for 15 days unless you permanently delete it sooner.</p>
+    {% endif %}
+  </div>
+  {% if locked %}<p>Team Key is not configured. Deletion and recovery are disabled. Contact your workspace administrator.</p>
+  {% else %}
+    <form method="post" action="{{ request.path }}">{% csrf_token %}
+      <input type="hidden" name="confirm" value="{{ action }}">
+      {% if permanent %}<input type="hidden" name="ticket" value="{{ ticket }}">{% endif %}
+      <div class="field"><label for="trash-key">Team Key</label>
+        <input id="trash-key" name="trash_key" type="password" autocomplete="off" {% if error %}aria-invalid="true" aria-describedby="key-error key-help"{% else %}aria-describedby="key-help"{% endif %} required>
+        {% if error %}<p class="key-error" id="key-error" data-wait="{{ wait|default:0 }}" role="alert">{{ error }}{% if wait %} Retry in {{ wait }} seconds.{% endif %}</p>{% endif %}
+        <small class="muted" id="key-help">Enter the team key to confirm this action.</small></div>
+      <div class="form-actions">
+        <a class="button button--secondary" data-dismiss href="{{ back }}">Cancel</a>
+        {% if restoring %}<button class="button" type="submit">Restore</button>
+        {% else %}<button class="button trash-confirm" type="submit">{% if permanent %}Delete Permanently{% else %}Delete{% endif %}</button>{% endif %}
+      </div>
+    </form>
+  {% endif %}
+</section>

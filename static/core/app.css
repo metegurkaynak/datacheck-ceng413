@@ -223,3 +223,22 @@ button.add-action { background-color:white; }
 .confirm-body #trash-key[aria-invalid="true"] { border-color:#ac3845; }
 .confirm-body #trash-key[aria-invalid="true"]:focus { box-shadow:0 0 0 3px rgb(172 56 69 / 16%); }
 [data-download-error], [data-save-error][role=alert] { color:#982331; background:#fff2f4; border:1px solid #efb5bb; padding:10px; border-radius:8px; }
+
+/* Workspace access */
+.topbar > div:first-child { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.access-tools { display:flex; gap:12px; align-items:center; flex:none; margin-left:12px; }
+.access-tools form { margin:0; }
+.access-tools .button { height:36px; min-height:36px; padding:0 14px; font-size:12px; }
+.access-mode { padding:5px 10px; background:#eff3f4; color:#455d61; border-radius:16px; font-size:12px; font-weight:600; }
+.access-mode.editing { background:#e1f5ee; color:#006454; }
+#viewer-dialog, #access-dialog { border:0; padding:0; border-radius:16px; width:min(440px,94vw); color:var(--ink); box-shadow:0 24px 60px #102e3840; }
+#viewer-dialog::backdrop, #access-dialog::backdrop { background:rgb(8 32 38 / 48%); }
+#access-dialog input[aria-invalid=true] { border-color:#ac3845; }
+#access-error[hidden] { display:none; }
+@media(max-width:540px) {
+  .topbar > div:first-child { display:none; }
+  .access-tools { width:100%; margin:0; justify-content:space-between; }
+}
+
+.access-tools dialog .form-actions { display:flex; justify-content:flex-end; align-items:center; flex-wrap:nowrap; gap:10px; margin:22px 0 0; padding:0; }
+.access-tools dialog .form-actions .button { display:inline-flex; justify-content:center; align-items:center; flex:0 1 100px; min-width:0; height:38px; margin:0; padding:0 12px; }

@@ -8,6 +8,8 @@ from core.services import create_run
 @override_settings(TRASH_KEY="key", EVIDENCE_KEY="test-only")
 class ExtensionTests(TestCase):
     def setUp(self):
+        self.enterContext(self.settings(EDITOR_KEY="fixture-editor"))
+        self.assertEqual(self.client.post("/editing/unlock/", {"editor_key": "fixture-editor"}).status_code, 200)
         self.project = Project.objects.create(name="QA")
         epic = Epic.objects.create(project=self.project, title="Data")
         self.req = Requirement.objects.create(epic=epic, title="Prices")

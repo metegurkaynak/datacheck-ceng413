@@ -1,7 +1,10 @@
 from django.urls import path
-from . import views, trash
+from . import views, trash, access
 
 urlpatterns = [
+    path("editing/unlock/", access.unlock, name="unlock"),
+    path("editing/lock/", access.lock, name="lock"),
+    path("editing/status/", access.editor_status, name="editor_status"),
     path("trash/", trash.trash_list, name="trash"),
     path("trash/<str:kind>/<int:pk>/<str:action>/", trash.change, name="trash_change"),
     path("runs/<int:pk>/draft/", views.draft_state, name="draft_state"),

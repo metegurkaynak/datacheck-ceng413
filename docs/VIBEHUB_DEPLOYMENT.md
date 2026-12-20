@@ -16,6 +16,7 @@ The web service uses port 8080 and managed PostgreSQL. Kubernetes probes can sen
 | Variable | Deployment setting |
 | --- | --- |
 | `DJANGO_DEBUG` | `0` |
+| `DATACHECK_EDITOR_KEY` | A new private Secret for Editor Access. Missing or empty keeps the app read-only. |
 | `DJANGO_SECRET_KEY` | A privately generated random signing key |
 | `DATABASE_URL` | The platform-supplied PostgreSQL connection URL; retain any platform-required TLS options |
 | `DJANGO_ALLOWED_HOSTS` | The exact application hostname plus `localhost,127.0.0.1` for internal probes |
@@ -51,7 +52,7 @@ The local `.env` generator and DEBUG=1 Compose setup are for localhost developme
 3. The single-replica entrypoint runs migrations by default. If RUN_MIGRATIONS is 0, run python manage.py migrate once before switching traffic. Migration 0004 removes the archive flags. Plan a maintenance window and stop old workers before migrating. Previously archived items become active unless already in Recently Deleted. Existing trash deadlines stay unchanged. Check sprint totals after migration. A rollback that needs the old flags requires the pre-upgrade backup.
 4. Verify /healthz and /readyz, prior saved runs, delete and restore, and one synthetic attachment download after restart.
 
-Evidence is stored in the application database. Each file is limited to 512 KiB. PNG and JPEG signatures and UTF-8 text are checked. Downloads are forced as binary files. This is not malware scanning. A shared key protects file access only. QA notes and other application actions remain public. Monitor storage and set gateway request limits. Do not use this demo for confidential data.
+Evidence is stored in the application database. Each file is limited to 512 KiB. PNG and JPEG signatures and UTF-8 text are checked. Downloads are forced as binary files. This is not malware scanning. Evidence requires Editor mode and the evidence key. Saved QA notes remain visible to viewers. Monitor storage and set gateway request limits. Do not use this demo for confidential data.
 
 ### Recently Deleted release (migration 0004_delete_and_trash)
 
@@ -63,7 +64,7 @@ Evidence is stored in the application database. Each file is limited to 512 KiB.
 
 ### Immediate deletion
 
-A holder of DATACHECK_TRASH_KEY can now permanently delete records from Recently Deleted before the automatic deadline. Restrict this key to trusted team members. Test only with disposable records. This update requires no additional migration over v9.
+An editor with DATACHECK_TRASH_KEY can now permanently delete records from Recently Deleted before the automatic deadline. Restrict this key to trusted team members. Test only with disposable records. This update requires no additional migration over v9.
 
 ### Team Keys
 
@@ -72,3 +73,14 @@ Every delete, restore and permanent delete requires DATACHECK_TRASH_KEY, includi
 ### Repeated incorrect keys
 
 Apply migration 0005_keyattempts before serving requests. Each group of five incorrect entries triggers a wait of 1, 5, 15, 30, 60, 120, 240, then 480 minutes (maximum). A correct key after the wait resets the progression. Attempts during a wait do not extend it. Database counters are scoped to the browser cookie and key category. Uploads and downloads share one category. Delete, permanent delete and restore share another. Clearing cookies or changing browsers starts a separate counter. This is a demo safeguard, not account-level enforcement. Cleanup removes inactive counters after 30 days.
+
+### Viewer and Editor access (v17)
+
+1. Generate a separate random key locally with `py -c "import secrets; print(secrets.token_urlsafe(32))"`. Store it in a password manager. Add it to the web deployment as the Secret `DATACHECK_EDITOR_KEY`. Keep all existing secrets and RUN_MIGRATIONS=1. Do not publish the key or show it in the demo.
+2. Deploy the updated image. There is no additional schema migration after v16. Until the new image is live the old editing rules still apply.
+3. Open a private window. Check that projects, requirements, boards and saved results are visible, editing controls are hidden and /projects/new/ returns 403.
+4. Choose **Editor Access**. Enter the Editor Key and check **New Project** appears. A second independent browser session must remain read-only. The editor key has its own five-attempt cooldown.
+5. **Switch to Viewer** closes the editing session across tabs. The server also expires access after 30 minutes of inactivity. Automatic board refreshes do not count as activity. Save unfinished forms before leaving.
+6. Editors still need the trash key for deletion, recovery and permanent deletion and the evidence key for file uploads and downloads. No user accounts are created. The shared key grants workspace-wide access to anyone who knows it. Rotate it if exposed.
+
+Local launchers generate and display a temporary Editor Key if unset. For an existing Compose workspace, add DATACHECK_EDITOR_KEY to the private .env file and recreate the app container. For a new one, scripts/make_local_env.py creates separate keys. Never commit .env.

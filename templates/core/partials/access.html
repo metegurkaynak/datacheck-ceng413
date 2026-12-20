@@ -1,0 +1,40 @@
+<div class="access-tools">
+  {% if request.is_editor %}
+    <span class="access-mode editing">Editor</span>
+    <button type="button" class="button button--secondary" id="show-lock" aria-haspopup="dialog" aria-controls="viewer-dialog">Switch to Viewer</button>
+    <dialog id="viewer-dialog" aria-labelledby="viewer-title" aria-describedby="viewer-description">
+    <form method="post" action="{% url 'lock' %}" class="confirm-body" id="lock-editing" data-status="{% url 'editor_status' %}" data-home="{% url 'dashboard' %}">
+      {% csrf_token %}
+      <div class="eyebrow">WORKSPACE ACCESS</div>
+      <h1 id="viewer-title">Switch to Viewer</h1>
+      <p id="viewer-description">You’ll still be able to view all projects and saved test results. To make changes again, select Editor Access.</p>
+      <div class="form-actions">
+        <button type="button" class="button button--secondary" data-close autofocus>Cancel</button>
+        <button type="submit" class="button">Continue</button>
+      </div>
+    </form>
+    </dialog>
+  {% else %}
+    <span class="access-mode">Viewer</span>
+    {% if request.editor_configured %}
+      <button type="button" class="button" id="unlock-editing" aria-haspopup="dialog" aria-controls="access-dialog">Editor Access</button>
+      <dialog id="access-dialog" aria-labelledby="access-title" aria-describedby="access-description">
+        <form method="post" action="{% url 'unlock' %}" class="confirm-body">
+          {% csrf_token %}
+          <div class="eyebrow">WORKSPACE ACCESS</div>
+          <h1 id="access-title">Editor Access</h1>
+          <p id="access-description">Enter your Editor Key to edit all projects in this workspace. After 30 minutes of inactivity, you’ll automatically return to Viewer mode.</p>
+          <div class="field">
+            <label for="editor-key">Editor Key</label>
+            <input type="password" name="editor_key" id="editor-key" required autocomplete="off" autofocus aria-describedby="access-error">
+            <p id="access-error" class="key-error" role="alert" hidden></p>
+          </div>
+          <div class="form-actions">
+            <button class="button button--secondary" type="button" data-close>Cancel</button>
+            <button class="button" type="submit">Continue</button>
+          </div>
+        </form>
+      </dialog>
+    {% endif %}
+  {% endif %}
+</div>

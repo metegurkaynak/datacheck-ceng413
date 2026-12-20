@@ -2,9 +2,9 @@
 {% block title %}Requirements · {{ requirement.code }}{% endblock %}
 {% block content %}
 <a class="back-link" href="{% url 'project_detail' project.pk %}">← Project</a>
-<div class="page-heading"><div><div class="eyebrow">{{ requirement.code }} · {{ requirement.epic.title }}</div><div class="requirement-title-row"><h1>{{ requirement.title }}</h1>{% include 'core/partials/status.html' with status=requirement.current_status %}</div></div><div class="actions detail-actions"><a class="button button--secondary" href="{% url 'requirement_edit' requirement.pk %}">Edit Requirement</a><button type="button" class="button delete-action" aria-haspopup="dialog" aria-controls="item-dialog" data-confirm-item="{% url 'trash_change' 'requirement' requirement.pk 'move' %}">Delete Requirement</button></div></div>
+<div class="page-heading"><div><div class="eyebrow">{{ requirement.code }} · {{ requirement.epic.title }}</div><div class="requirement-title-row"><h1>{{ requirement.title }}</h1>{% include 'core/partials/status.html' with status=requirement.current_status %}</div></div><div class="actions detail-actions">{% if request.is_editor %}<a class="button button--secondary" href="{% url 'requirement_edit' requirement.pk %}">Edit Requirement</a>{% endif %}{% if request.is_editor %}<button type="button" class="button delete-action" aria-haspopup="dialog" aria-controls="item-dialog" data-confirm-item="{% url 'trash_change' 'requirement' requirement.pk 'move' %}">Delete Requirement</button>{% endif %}</div></div>
 <div class="detail-grid"><section class="panel padded"><h2>Acceptance Criteria</h2><p>{{ requirement.acceptance_criteria|linebreaksbr }}</p></section><section class="panel padded"><h2>Description</h2><p>{{ requirement.description|default:'No additional description.'|linebreaksbr }}</p></section></div>
-<div class="section-heading"><h2>Linked Test Cases</h2><a class="button" href="{% url 'test_create' project.pk %}?requirement={{ requirement.pk }}">＋ New Test Case</a></div>
+<div class="section-heading"><h2>Linked Test Cases</h2>{% if request.is_editor %}<a class="button" href="{% url 'test_create' project.pk %}?requirement={{ requirement.pk }}">＋ New Test Case</a>{% endif %}</div>
 <section class="panel">{% include 'core/partials/tests_table.html' %}</section>
 
 {% endblock %}

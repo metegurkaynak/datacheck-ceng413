@@ -47,6 +47,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "core.access.AccessMiddleware",
 ]
 ROOT_URLCONF = "config.urls"
 TEMPLATES = [{
@@ -101,4 +102,5 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = CSV_MAX_BYTES
 EVIDENCE_KEY = os.environ.get("DATACHECK_EVIDENCE_KEY", "")
 DATA_UPLOAD_MAX_NUMBER_FILES = 10
 
+EDITOR_KEY = os.environ.get("DATACHECK_EDITOR_KEY", "")
 TRASH_KEY = os.environ.get("DATACHECK_TRASH_KEY", "")

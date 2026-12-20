@@ -109,15 +109,17 @@ def change(request, kind, pk, action):
         # Bind irreversible confirmation to this specific deletion, even across restores.
         identity = [kind, pk, item.trashed_at.isoformat()]
         context["ticket"] = signing.dumps(identity, salt="trash.purge")
+    dialog = request.headers.get("X-Item-Dialog") == "1"
+    template = "core/partials/item_confirmation.html" if dialog else "core/trash_confirm.html"
     if request.method == "GET":
         context["wait"] = remaining(request, "trash")
         if context["wait"]:
             context["error"] = "Too many incorrect attempts."
-        return render(request, "core/trash_confirm.html", context)
+        return render(request, template, context)
     error, wait = check_key(request, "trash")
     if error:
         context.update(error=error, wait=wait)
-        response = render(request, "core/trash_confirm.html", context, status=429 if wait else 403)
+        response = render(request, template, context, status=429 if wait else 403)
         if wait:
             response["Retry-After"] = str(wait)
         return response
@@ -144,6 +146,6 @@ def change(request, kind, pk, action):
         item.save(update_fields=fields)
         messages.success(request, f"{label} restored." if restoring else
                          f"{label} moved to Recently Deleted. Restore within 15 days.")
-    if request.headers.get("X-Item-Dialog") == "1":
+    if dialog:
         return JsonResponse({"destination": reverse("trash")})
     return redirect("trash")

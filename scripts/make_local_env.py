@@ -10,6 +10,9 @@ content = (
     "# Local Docker Compose development only. Do not commit or share this file.\n"
     "DJANGO_DEBUG=1\n"
     f"DJANGO_SECRET_KEY={secrets.token_urlsafe(48)}\n"
+    f"DATACHECK_EDITOR_KEY={secrets.token_urlsafe(24)}\n"
+    f"DATACHECK_TRASH_KEY={secrets.token_urlsafe(24)}\n"
+    f"DATACHECK_EVIDENCE_KEY={secrets.token_urlsafe(24)}\n"
     "POSTGRES_DB=datacheck\nPOSTGRES_USER=datacheck\n"
     f"POSTGRES_PASSWORD={secrets.token_hex(24)}\n"
 )

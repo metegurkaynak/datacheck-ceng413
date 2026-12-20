@@ -209,8 +209,11 @@ def test_edit(request, project_pk=None, pk=None):
 @require_GET
 def test_detail(request, pk):
     test = get_object_or_404(TestCase.objects.select_related("requirement__epic__project"), pk=pk)
+    runs = test.runs.all()
+    if not request.is_editor:
+        runs = runs.filter(state=TestRun.State.FINAL)
     return render(request, "core/test.html", {"test": test, "project": test.requirement.epic.project,
-        "steps": test.steps.all(), "runs": test.runs.all()[:10]})
+        "steps": test.steps.all(), "runs": runs[:10]})
 
 
 @require_POST
@@ -310,6 +313,9 @@ def run_review(request, pk):
 def run_detail(request, pk):
     run = get_object_or_404(TestRun.objects.select_related("test_case__requirement__epic__project"), pk=pk)
     if run.state != TestRun.State.FINAL:
+        if not request.is_editor:
+            from django.http import Http404
+            raise Http404
         return redirect("run_review", pk=pk)
     return render(request, "core/run.html", {"run": run, "project": run.test_case.requirement.epic.project,
         "results": run.step_results.all()})
@@ -319,6 +325,8 @@ def run_detail(request, pk):
 def history(request, project_pk):
     project = get_object_or_404(Project, pk=project_pk)
     runs = TestRun.objects.filter(test_case__requirement__epic__project=project).select_related("test_case")
+    if not request.is_editor:
+        runs = runs.filter(state=TestRun.State.FINAL)
     return render(request, "core/history.html", {"project": project, "runs": runs})
 
 

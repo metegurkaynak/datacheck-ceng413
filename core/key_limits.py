@@ -31,7 +31,7 @@ def remaining(request, scope):
 
 @transaction.atomic
 def check_key(request, scope):
-    expected = {"trash": settings.TRASH_KEY, "evidence": settings.EVIDENCE_KEY}[scope]
+    expected = {"editor": settings.EDITOR_KEY, "trash": settings.TRASH_KEY, "evidence": settings.EVIDENCE_KEY}[scope]
     if not expected:
         return "Team Key is not configured.", 0
     row, _ = KeyAttempts.objects.select_for_update().get_or_create(pk=bucket(request, scope))

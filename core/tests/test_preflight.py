@@ -11,6 +11,8 @@ from core.tests.test_workflow import upload
 
 class PreflightTests(TestCase):
     def setUp(self):
+        self.enterContext(self.settings(EDITOR_KEY="fixture-editor"))
+        self.assertEqual(self.client.post("/editing/unlock/", {"editor_key": "fixture-editor"}).status_code, 200)
         self.req = self.new_requirement("A")
         self.case = Case.objects.create(
             requirement=self.req,

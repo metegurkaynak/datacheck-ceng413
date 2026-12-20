@@ -11,6 +11,16 @@ if [ -z "${DJANGO_SECRET_KEY:-}" ]; then
     DJANGO_SECRET_KEY="$(.venv/bin/python -c 'import secrets; print(secrets.token_urlsafe(48))')"
     export DJANGO_SECRET_KEY
 fi
+if [ -z "${DATACHECK_EDITOR_KEY:-}" ]; then
+    DATACHECK_EDITOR_KEY="$(.venv/bin/python -c 'import secrets; print(secrets.token_urlsafe(24))')"
+    export DATACHECK_EDITOR_KEY
+    printf 'Temporary local DATACHECK_EDITOR_KEY: %s\n' "$DATACHECK_EDITOR_KEY"
+fi
+if [ -z "${DATACHECK_EVIDENCE_KEY:-}" ]; then
+    DATACHECK_EVIDENCE_KEY="$(.venv/bin/python -c 'import secrets; print(secrets.token_urlsafe(24))')"
+    export DATACHECK_EVIDENCE_KEY
+    printf 'Temporary local DATACHECK_EVIDENCE_KEY: %s\n' "$DATACHECK_EVIDENCE_KEY"
+fi
 if [ -z "${DATACHECK_TRASH_KEY:-}" ]; then
     DATACHECK_TRASH_KEY="$(.venv/bin/python -c 'import secrets; print(secrets.token_urlsafe(24))')"
     export DATACHECK_TRASH_KEY

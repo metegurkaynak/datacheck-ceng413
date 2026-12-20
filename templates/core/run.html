@@ -15,13 +15,13 @@
   </div>
   <div class="actions">
     <a class="button button--secondary" href="{% url 'requirement_detail' run.test_case.requirement_id %}">View Requirement →</a>
-    <a class="button" href="{% url 'run_create' run.test_case_id %}">Run Another File</a></div>
+    {% if request.is_editor %}<a class="button" href="{% url 'run_create' run.test_case_id %}">Run Another File</a>{% endif %}</div>
 </div>
 <div class="notice">This is a saved snapshot. New files and test definition changes do not overwrite these results.</div>
 <div class="stack">{% for result in results %}<section class="panel padded"><div class="section-heading flush"><h2>Step {{ result.position }} · {{ result.instruction }}</h2>{% include 'core/partials/status.html' with status=result.qa_status %}</div><p><strong>Expected:</strong> {{ result.expected_result }}</p>{% include 'core/partials/observation.html' %}{% if result.explanation %}<p><strong>QA Explanation:</strong> {{ result.explanation|linebreaksbr }}</p>{% endif %}{% if result.evidence and not result.evidence.trashed_at %}
-<form method="post" action="{% url 'download_evidence' result.pk %}" class="archive-tools" data-download>
+{% if request.is_editor %}<form method="post" action="{% url 'download_evidence' result.pk %}" class="archive-tools" data-download>
 {% csrf_token %}<label>Team Key <input type="password" name="evidence_key" required autocomplete="off"></label>
-<button class="button">Download Evidence · Step {{ result.position }}</button><button type="button" class="trash-link" aria-haspopup="dialog" aria-controls="item-dialog" data-confirm-item="{% url 'trash_change' 'evidence' result.evidence.pk 'move' %}">Delete Attachment</button></form>{% endif %}
+<button class="button">Download Evidence · Step {{ result.position }}</button>{% if request.is_editor %}<button type="button" class="trash-link" aria-haspopup="dialog" aria-controls="item-dialog" data-confirm-item="{% url 'trash_change' 'evidence' result.evidence.pk 'move' %}">Delete Attachment</button>{% endif %}</form>{% endif %}{% endif %}
 </section>{% endfor %}</div>
 {% if run.file_sha256 %}
 <div class="file-fingerprint">
