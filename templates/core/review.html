@@ -6,23 +6,19 @@
 {% if run.definition_version != run.test_case.definition_version %}<div class="notice">The test definition changed after this run started. You can save this historical run; execute the current definition to update its current status.</div>{% endif %}
 <p class="description">Check each observation and record the QA result. Explain any decision that differs from an automated check.</p>
 <form enctype="multipart/form-data" method="post" class="stack" data-save>{% csrf_token %}{{ form.non_field_errors }}<div class="panel padded field">
-{% if uploads_enabled %}
-<label for="evkey">Team Key · only needed for attachments</label>
-<input type="password" id="evkey" name="evidence_key" autocomplete="off">
 <small>Up to four files per run. Use synthetic data only. Keep secrets out of names, files and notes. Reselect files after validation errors.</small>
-{% else %}Attachments disabled. Configure DATACHECK_EVIDENCE_KEY to enable team uploads.{% endif %}
-</div>{% for card in cards %}<section class="panel padded"><div class="section-heading flush"><h2>Step {{ card.result.position }} · {{ card.result.instruction }}</h2></div><p><strong>Expected:</strong> {{ card.result.expected_result }}</p>{% include 'core/partials/observation.html' with result=card.result %}<div class="review-fields"><div class="field"><label for="{{ card.status_field.id_for_label }}">QA Result</label>{{ card.status_field }}{{ card.status_field.errors }}</div><div class="field"><label for="{{ card.note_field.id_for_label }}">Explanation</label>{{ card.note_field }}{{ card.note_field.errors }}</div></div>{% if uploads_enabled %}<div class="field evidence-box">
+</div>{% for card in cards %}<section class="panel padded"><div class="section-heading flush"><h2>Step {{ card.result.position }} · {{ card.result.instruction }}</h2></div><p><strong>Expected:</strong> {{ card.result.expected_result }}</p>{% include 'core/partials/observation.html' with result=card.result %}<div class="review-fields"><div class="field"><label for="{{ card.status_field.id_for_label }}">QA Result</label>{{ card.status_field }}{{ card.status_field.errors }}</div><div class="field"><label for="{{ card.note_field.id_for_label }}">Explanation</label>{{ card.note_field }}{{ card.note_field.errors }}</div></div><div class="field evidence-box">
 <label for="ev{{ card.result.pk }}">Attach Evidence (optional)</label>
 <input type="file" name="evidence_{{ card.result.pk }}" id="ev{{ card.result.pk }}" accept=".png,.jpg,.jpeg,.txt,.log">
 <div class="evidence-actions">
   <small>PNG, JPEG, TXT or LOG · 512 KiB maximum</small>
   <button type="button" class="remove-evidence" aria-label="Remove file from step {{ card.result.position }}" hidden>Remove File</button>
 </div>
-<span class="evidence-message" role="status"></span></div>{% endif %}
+<span class="evidence-message" role="status"></span></div>
 </section>{% endfor %}<div class="form-actions"><button class="button" type="submit">Save QA Results</button><a class="button button--secondary" href="{% url 'test_detail' run.test_case_id %}">Review Later</a>
   <button class="button button--secondary" type="submit" form="cancel-draft">Cancel Draft</button>
 </div></form>
-<form id="cancel-draft" hidden method="post" action="{% url 'draft_state' run.pk %}" data-confirm="Cancel This Draft?" data-action="Cancel Draft" data-detail="Unsaved notes and file selections will be lost.">
+<form id="cancel-draft" hidden method="post" action="{% url 'draft_state' run.pk %}" data-confirm="Cancel this draft?" data-action="Cancel Draft" data-detail="Unsaved notes and file selections will be lost.">
   {% csrf_token %}<input type="hidden" name="action" value="cancel">
 </form>
 {% endblock %}

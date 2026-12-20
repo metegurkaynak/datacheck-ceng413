@@ -182,17 +182,17 @@ See [verification results](docs/VERIFICATION.md), [course requirements](docs/REQ
 
 ## Delete, evidence and form updates
 
-Apply migrations through 0004_delete_and_trash with python manage.py migrate. See [deployment notes](docs/VIBEHUB_DEPLOYMENT.md) for evidence setup. Use this version on top of the original main branch with core migration 0001, without mixing in the separate reporting prototype.
+Apply migrations through 0005_keyattempts with python manage.py migrate. See [deployment notes](docs/VIBEHUB_DEPLOYMENT.md) for evidence setup. Use this version on top of the original main branch with core migration 0001, without mixing in the separate reporting prototype.
 
 - Delete opens a confirmation dialog. Cancel leaves the record intact. Restore from Recently Deleted within 15 days.
 - Removing a step changes the definition. Saved snapshots remain intact. A cancelled draft can be restored from Run history. Unsubmitted notes and file selections are lost. Final decisions cannot be edited. Explicit deletion through Recently Deleted also removes the saved snapshot after 15 days.
-- During QA review, enter the evidence key and choose a PNG, JPEG, TXT or LOG per step (512 KiB per file, four files total). Download from Run history → View with the same key. Use synthetic files only. This shared workspace has no individual accounts.
+- During QA review, use Editor mode to attach a PNG, JPEG, TXT or LOG per step (512 KiB per file, four files total). Download from Run history → View in Editor mode. Use synthetic files only. This shared workspace has no individual accounts.
 - JavaScript blocks repeated submits of the pending form and restores controls on browser navigation. The existing transaction and row lock protect final QA decisions. Different tabs or direct HTTP calls can still submit duplicate creation requests.
 
 ### Demo talking points
 
 1. Delete moves records to Recently Deleted for 15 days before permanent deletion.
-2. A reviewer can attach a screenshot or a log to a test step. We store it in the database and require a team key for file access.
+2. A reviewer can attach a screenshot or a log to a test step. We store it in the database and restrict file access to editors.
 3. We disable the submit button while the form is being sent. The server also checks whether a test run has already been saved.
 
 ### Cancelling changes
@@ -206,8 +206,8 @@ Select **Cancel** to leave a create, edit or CSV upload form without saving. A n
 3. Open **Recently Deleted** in the sidebar to see Deleted On and Recovery Deadline. Choose **Restore** and confirm before 15 days have elapsed. Restore parents first. A separately trashed child keeps its earlier deadline.
 4. After 15 days, the next cleanup permanently deletes the item and all owned records, including saved runs, step results and evidence. Sprints own memberships only. Removing a step changes the test version without rewriting historical snapshots. Restored steps reuse their previous position if free or move to the end. Removing a run can change the current status.
 
-The default WSGI server checks at startup and every five minutes while running, even without traffic. Downtime delays cleanup without extending the restore deadline. The local launchers seed example data only when creating the database. For a shared deployment configure DATACHECK_TRASH_KEY as a private secret. See docs/VIBEHUB_DEPLOYMENT.md.
+The default WSGI server checks at startup and every five minutes while running, even without traffic. Downtime delays cleanup without extending the restore deadline. The local launchers seed example data only when creating the database. For a shared deployment configure DATACHECK_EDITOR_KEY as a private secret. See docs/VIBEHUB_DEPLOYMENT.md.
 
 ### Immediate deletion
 
-In Recently Deleted, choose Restore or Delete Permanently. Permanent deletion requires a separate confirmation and removes the item and its owned contents immediately. Cancelling leaves the original 15-day deadline unchanged. A confirmation expires after 15 minutes. Reopen it if needed. In production the same private DATACHECK_TRASH_KEY is required for all three actions.
+In Recently Deleted, choose Restore or Delete Permanently. Permanent deletion requires a separate confirmation and removes the item and its owned contents immediately. Cancelling leaves the original 15-day deadline unchanged. A confirmation expires after 15 minutes. Reopen it if needed. All three actions require an active Editor session.

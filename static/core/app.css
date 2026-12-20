@@ -220,8 +220,6 @@ button.add-action { background-color:white; }
   margin:4px 0 0; padding:10px 12px; border:1px solid #efb5bb;
   border-radius:8px; background:#fff2f4; color:#982331; font-weight:600;
 }
-.confirm-body #trash-key[aria-invalid="true"] { border-color:#ac3845; }
-.confirm-body #trash-key[aria-invalid="true"]:focus { box-shadow:0 0 0 3px rgb(172 56 69 / 16%); }
 [data-download-error], [data-save-error][role=alert] { color:#982331; background:#fff2f4; border:1px solid #efb5bb; padding:10px; border-radius:8px; }
 
 /* Workspace access */
@@ -242,3 +240,14 @@ button.add-action { background-color:white; }
 
 .access-tools dialog .form-actions { display:flex; justify-content:flex-end; align-items:center; flex-wrap:nowrap; gap:10px; margin:22px 0 0; padding:0; }
 .access-tools dialog .form-actions .button { display:inline-flex; justify-content:center; align-items:center; flex:0 1 100px; min-width:0; height:38px; margin:0; padding:0 12px; }
+
+.run-history td:last-child > :first-child:nth-last-child(2) {
+  display:inline-flex;
+  align-items:center;
+  vertical-align:middle;
+  width:8em;
+  font-size:12px;
+  margin:0;
+}
+.run-history td:last-child:not([colspan]) { white-space:nowrap; }
+.run-history td:last-child > .trash-link { vertical-align:middle; margin:0; padding:0; }

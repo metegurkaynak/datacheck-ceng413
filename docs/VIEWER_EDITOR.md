@@ -6,8 +6,8 @@ DataCheck opens in Viewer mode. The shared Editor Key grants editing across the 
 | --- | --- | --- |
 | Browse projects, requirements, sprint boards, test definitions and saved results | Yes | Yes |
 | Create or edit records, copy tests, run checks, review drafts and save QA decisions | No | Yes |
-| Delete, restore or permanently delete records | No | Also requires the trash key |
-| Upload or download evidence | No | Also requires the evidence key |
+| Delete, restore or permanently delete records | No | Yes, after confirmation |
+| Upload or download evidence | No | Yes |
 
 Choose **Editor Access** to enter the Editor Key. Use **Switch to Viewer** before leaving a shared computer. The server checks access on each request and locks after 30 minutes without activity. Automatic polling does not keep the session open. Five incorrect entries trigger a one-minute wait, with longer waits for repeated failures. Limits are scoped to a browser cookie and key category.
 

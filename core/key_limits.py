@@ -9,7 +9,7 @@ from .models import KeyAttempts
 MINUTES = (1, 5, 15, 30, 60, 120, 240, 480)
 
 
-def bucket(request, scope):
+def bucket(request):
     # Django validates the browser's CSRF cookie before protected POSTs.
     # The session fallback also covers clients running without CSRF middleware.
     client = request.COOKIES.get(settings.CSRF_COOKIE_NAME)
@@ -17,30 +17,25 @@ def bucket(request, scope):
         if not request.session.session_key:
             request.session.create()
         client = request.session.session_key
-    return salted_hmac("team-key." + scope, client, algorithm="sha256").hexdigest()
+    return salted_hmac("team-key.editor", client, algorithm="sha256").hexdigest()
 
 
 def seconds(until):
     return max(0, ceil((until - timezone.now()).total_seconds())) if until else 0
 
 
-def remaining(request, scope):
-    until = KeyAttempts.objects.filter(pk=bucket(request, scope)).values_list("until", flat=True).first()
-    return seconds(until)
-
-
 @transaction.atomic
-def check_key(request, scope):
-    expected = {"editor": settings.EDITOR_KEY, "trash": settings.TRASH_KEY, "evidence": settings.EVIDENCE_KEY}[scope]
+def check_key(request):
+    expected = settings.EDITOR_KEY
     if not expected:
-        return "Team Key is not configured.", 0
-    row, _ = KeyAttempts.objects.select_for_update().get_or_create(pk=bucket(request, scope))
+        return "Editor Key is not configured.", 0
+    row, _ = KeyAttempts.objects.select_for_update().get_or_create(pk=bucket(request))
     wait = seconds(row.until)
     if wait:
         return "Too many incorrect attempts.", wait
-    supplied = request.POST.get(scope + "_key", "")
+    supplied = request.POST.get("editor_key", "")
     if not supplied:
-        return "Enter the Team Key.", 0
+        return "Enter the Editor Key.", 0
     if constant_time_compare(supplied, expected):
         row.delete()
         return "", 0
@@ -54,4 +49,4 @@ def check_key(request, scope):
     if wait:
         return "Too many incorrect attempts.", wait
     left = 5 - row.failures
-    return f"Invalid Team Key. {left} attempt{'s' if left != 1 else ''} left.", 0
+    return f"Invalid Editor Key. {left} attempt{'s' if left != 1 else ''} left.", 0

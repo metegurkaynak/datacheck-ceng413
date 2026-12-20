@@ -1,11 +1,10 @@
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, override_settings
+from django.test import TestCase, Client
 from django.urls import reverse
 from core.models import Project, Epic, Requirement, Sprint, TestCase as Case, TestStep, Evidence
 from core.services import create_run
 
 
-@override_settings(TRASH_KEY="key", EVIDENCE_KEY="test-only")
 class ExtensionTests(TestCase):
     def setUp(self):
         self.enterContext(self.settings(EDITOR_KEY="fixture-editor"))
@@ -23,17 +22,17 @@ class ExtensionTests(TestCase):
         self.review = reverse("run_review", args=[self.run.pk])
         self.download = reverse("download_evidence", args=[self.result.pk])
 
-    def save(self, file=None, key="test-only", **extra):
+    def save(self, file=None, **extra):
         data = {f"status_{self.result.pk}": "PASSED",
                 f"note_{self.result.pk}": "<script>unsafe</script>", **extra}
         if file:
-            data.update({f"evidence_{self.result.pk}": file, "evidence_key": key})
+            data.update({f"evidence_{self.result.pk}": file})
         return self.client.post(self.review, data)
 
     def trash(self, obj, action="move"):
         kind = "test" if obj == self.case else "requirement"
         return self.client.post(reverse("trash_change", args=[kind, obj.pk, action]),
-                                {"confirm": action, "trash_key": "key"})
+                                {"confirm": action})
 
     def test_restore_requirement_keeps_sprint_and_history(self):
         self.save()
@@ -72,9 +71,9 @@ class ExtensionTests(TestCase):
         response = self.save(SimpleUploadedFile("note.log", b"test log"))
         self.assertEqual(response.status_code,302)
         self.assertContains(self.client.get(response.url), "Download Evidence")
-        self.assertEqual(self.client.post(self.download).status_code,403)
+        self.assertEqual(Client().post(self.download).status_code,403)
         self.assertEqual(self.client.get(self.download).status_code,405)
-        saved = self.client.post(self.download, {"evidence_key":"test-only"})
+        saved = self.client.post(self.download)
         self.assertEqual(saved.content, b"test log")
         self.assertIn("attachment", saved["Content-Disposition"])
 
@@ -86,13 +85,17 @@ class ExtensionTests(TestCase):
         self.assertEqual(self.run.state,"DRAFT")
         self.assertFalse(Evidence.objects.exists())
 
-    @override_settings(TRASH_KEY="key", EVIDENCE_KEY="")
-    def test_disabled_attachments_allow_regular_review(self):
-        self.assertEqual(self.save(SimpleUploadedFile("x.txt",b"text"),key="").status_code,200)
-        self.assertEqual(self.save().status_code,302)
+    def test_evidence_uses_editor_session_only(self):
+        self.assertNotContains(self.client.get(self.review), 'type="password"')
+        response = self.save(SimpleUploadedFile("proof.txt", b"note"))
+        self.assertNotContains(self.client.get(response.url), 'type="password"')
+        self.assertEqual(self.client.post(self.download).content, b"note")
+        self.client.post(reverse("lock"))
+        self.assertEqual(self.client.post(self.download).status_code, 403)
 
-    def test_wrong_key(self):
-        self.assertEqual(self.save(SimpleUploadedFile("x.log",b"hello"),key="wrong").status_code,200)
+    def test_viewer_cannot_upload(self):
+        self.client.post(reverse("lock"))
+        self.assertEqual(self.save(SimpleUploadedFile("proof.log", b"data")).status_code,403)
         self.assertFalse(Evidence.objects.exists())
 
     def test_sprint_delete_and_restore(self):
@@ -100,7 +103,7 @@ class ExtensionTests(TestCase):
         for action in ("move", "restore"):
             url = reverse("trash_change", args=["sprint", self.sprint.pk, action])
             self.assertContains(self.client.get(url), "Recently Deleted")
-            self.assertRedirects(self.client.post(url, {"confirm":action, "trash_key":"key"}), reverse("trash"))
+            self.assertRedirects(self.client.post(url, {"confirm":action}), reverse("trash"))
             self.assertEqual(self.client.get(listing).context["sprints"].exists(), action=="restore")
         self.assertEqual(self.sprint.requirements.get(),self.req)
 
@@ -123,7 +126,7 @@ class ExtensionTests(TestCase):
         png=base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
         self.assertEqual(self.save(SimpleUploadedFile("sample.png",png)).status_code,302)
         for i in range(2):
-            self.assertEqual(self.client.post(self.download,{"evidence_key":"test-only"}).content,png)
+            self.assertEqual(self.client.post(self.download).content,png)
 
     def test_sprint_direct_delete(self):
         page = self.client.get(reverse("sprint_detail",args=[self.sprint.pk]))

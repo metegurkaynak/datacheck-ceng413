@@ -25,9 +25,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-datacheck}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-datacheck}
       PORT: "8080"
       RUN_MIGRATIONS: "1"
-      DATACHECK_EVIDENCE_KEY: "${DATACHECK_EVIDENCE_KEY:-}"
       DATACHECK_EDITOR_KEY: "${DATACHECK_EDITOR_KEY:-}"
-      DATACHECK_TRASH_KEY: "${DATACHECK_TRASH_KEY:-}"
     depends_on:
       db:
         condition: service_healthy

@@ -61,7 +61,7 @@ class AccessMiddleware(MiddlewareMixin):
 @require_POST
 @sensitive_post_parameters("editor_key")
 def unlock(request):
-    error, wait = check_key(request, "editor")
+    error, wait = check_key(request)
     if error:
         response = JsonResponse({"error": error}, status=429 if wait else 403)
         if wait:

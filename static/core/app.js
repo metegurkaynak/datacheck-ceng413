@@ -92,7 +92,6 @@ async function saveForm(form) {
       location.assign(destination);
       return;
     }
-    if (response.status === 429) problem.dataset.wait = response.headers.get("Retry-After");
     const page = new DOMParser().parseFromString(await response.text(), "text/html");
     const errors = Array.from(page.querySelectorAll("form[data-save] .errorlist li"));
     problem.textContent = errors.map(item => item.textContent).join(" ") ||
@@ -102,7 +101,6 @@ async function saveForm(form) {
   }
   releaseForm(form);
   form.prepend(problem);
-  if (problem.dataset.wait) keyCountdown(problem, Number(problem.dataset.wait));
   problem.focus();
 }
 
@@ -164,8 +162,7 @@ document.querySelectorAll("form[data-download]").forEach(form => {
         alert.dataset.downloadError = "";
         alert.setAttribute("role", "alert");
         form.append(alert);
-        if (response.status === 429) keyCountdown(alert, Number(response.headers.get("Retry-After")));
-        else alert.textContent = response.status === 403 ? await response.text() : "Download unavailable.";
+        alert.textContent = response.status === 403 ? await response.text() : "Download unavailable.";
         return;
       }
       const link = document.createElement("a");
@@ -178,7 +175,6 @@ document.querySelectorAll("form[data-download]").forEach(form => {
     } catch {
       window.alert("Download failed. Try again.");
     } finally {
-      form.querySelector("input[type=password]").value = "";
       button.disabled = false;
     }
   });

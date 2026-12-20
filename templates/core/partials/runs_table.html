@@ -6,17 +6,23 @@
     <td>{{ run.created_at|date:"d M Y, H:i" }}</td>
     <td>{% if run.state == 'FINAL' %}{% include 'core/partials/status.html' with status=run.result_status %}{% else %}<span class="badge badge--waiting">{{ run.get_state_display }}</span>{% endif %}</td>
     <td>
+      {% if request.resolver_match.url_name == 'history' and request.is_editor %}
+      <div class="run-row-actions" style="display:inline-grid;grid-template-columns:minmax(88px,max-content) max-content;align-items:center;justify-items:start;white-space:nowrap;vertical-align:middle">
+      {% endif %}
       {% if run.state == 'FINAL' %}
         <a class="text-link" href="{% url 'run_detail' run.pk %}">View →</a>
       {% elif run.state == 'VOID' %}
-        {% if request.is_editor %}<form method="post" data-confirm="Restore This Draft?" data-action="Restore Draft" data-detail="Run #{{ run.pk }} will reopen for review." action="{% url 'draft_state' run.pk %}">{% csrf_token %}
+        {% if request.is_editor %}<form method="post" data-confirm="Restore this draft?" data-action="Restore Draft" data-detail="Run #{{ run.pk }} will reopen for review." action="{% url 'draft_state' run.pk %}">{% csrf_token %}
           <input type="hidden" name="action" value="restore">
           <button class="link-button">Restore Draft</button>
         </form>{% endif %}
       {% else %}
         {% if request.is_editor %}<a class="text-link" href="{% url 'run_review' run.pk %}">Review →</a>{% endif %}
       {% endif %}
-      {% if request.resolver_match.url_name == 'history' %} {% if request.is_editor %}<button type="button" class="trash-link" aria-haspopup="dialog" aria-controls="item-dialog" data-confirm-item="{% url 'trash_change' 'run' run.pk 'move' %}">Delete</button>{% endif %}{% endif %}
+      {% if request.resolver_match.url_name == 'history' and request.is_editor %}
+        <button type="button" class="trash-link" aria-haspopup="dialog" aria-controls="item-dialog" data-confirm-item="{% url 'trash_change' 'run' run.pk 'move' %}">Delete</button>
+      </div>
+      {% endif %}
     </td>
   </tr>{% endif %}{% empty %}<tr><td colspan="5"><div class="empty">No runs yet. Run a test to see its results here.</div></td></tr>{% endfor %}</tbody>
 </table></div>

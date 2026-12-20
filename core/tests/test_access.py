@@ -7,7 +7,7 @@ from core.services import create_run, finalize_run
 from core.urls import urlpatterns
 
 
-@override_settings(EDITOR_KEY="editor-fixture", TRASH_KEY="trash-fixture", EVIDENCE_KEY="file-fixture")
+@override_settings(EDITOR_KEY="editor-fixture")
 class AccessTests(TestCase):
     def setUp(self):
         self.project = Project.objects.create(name="Data")
@@ -68,15 +68,15 @@ class AccessTests(TestCase):
         self.assertContains(page, 'id="viewer-description"')
         self.assertNotContains(page, 'name="editor_key"')
 
-    def test_manual_lock_and_separate_keys(self):
+    def test_manual_lock_blocks_sensitive_actions(self):
         self.unlock()
         self.assertContains(self.client.get("/"), "Switch to Viewer")
         self.assertContains(self.client.get("/"), "New Project")
         self.assertEqual(Client().get(self.edit).status_code,403)
-        self.assertEqual(self.client.post(self.move, {"confirm":"move"}).status_code,403)
-        self.assertEqual(self.client.post(reverse("download_evidence",args=[1])).status_code,403)
         self.assertEqual(self.client.get(reverse("lock")).status_code,405)
         self.client.post(reverse("lock"))
+        self.assertEqual(self.client.post(self.move, {"confirm":"move"}).status_code,403)
+        self.assertEqual(self.client.post(reverse("download_evidence",args=[1])).status_code,403)
         self.assertEqual(self.client.get(self.edit).status_code,403)
 
     def test_timeout_ignores_polling(self):
@@ -122,3 +122,33 @@ class AccessTests(TestCase):
         self.assertEqual(browser.post(url, {"editor_key":"editor-fixture",
                          "csrfmiddlewaretoken":browser.cookies["csrftoken"].value}).status_code,200)
         self.assertEqual(browser.get(self.edit).status_code,200)
+
+    def test_editor_timeout_progression_and_reset(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        url = reverse("unlock")
+        self.client.get("/")
+        now = timezone.now()
+        for minutes in (1, 5, 15, 30, 60, 120, 240, 480, 480):
+            with patch("core.key_limits.timezone.now", return_value=now):
+                for left in (4, 3, 2, 1):
+                    page = self.client.post(url, {"editor_key":"bad"})
+                    self.assertContains(page, f"{left} attempt", status_code=403)
+                blocked = self.client.post(url, {"editor_key":"bad"})
+                self.assertEqual(blocked.status_code, 429)
+                self.assertEqual(blocked["Retry-After"], str(minutes * 60))
+                self.assertEqual(self.client.post(url, {"editor_key":"editor-fixture"}).status_code,429)
+                self.assertEqual(Client().post(url, {"editor_key":"editor-fixture"}).status_code,200)
+            now += timedelta(minutes=minutes)
+        with patch("core.key_limits.timezone.now", return_value=now):
+            self.unlock()
+            self.client.post(reverse("lock"))
+            for _ in range(5):
+                page = self.client.post(url, {"editor_key":"bad"})
+            self.assertEqual(page["Retry-After"], "60")
+
+    def test_idle_expiry_blocks_delete(self):
+        self.unlock()
+        with patch("core.access.time",return_value=self.client.session["editor_until"]):
+            self.assertEqual(self.client.post(self.move, {"confirm":"move"}).status_code,403)
+        self.assertTrue(Project.objects.filter(pk=self.project.pk).exists())

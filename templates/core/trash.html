@@ -17,7 +17,7 @@
     <td>{{ row.label }}</td>
     <td>{{ row.deleted_on|date:"d M Y, H:i" }}</td>
     <td>{{ row.deadline|date:"d M Y, H:i" }}</td>
-    <td>{% if row.expired %}Expired{% else %}<div class="recovery-actions">
+    <td>{% if row.expired %}Expired{% elif row.blocked_by %}<span class="muted">Restore {{ row.blocked_by }} first</span>{% else %}<div class="recovery-actions">
       <button type="button" class="add-action" aria-haspopup="dialog" aria-controls="item-dialog" data-confirm-item="{% url 'trash_change' row.kind row.pk 'restore' %}">Restore</button>
       <button type="button" class="add-action purge-link" aria-haspopup="dialog" aria-controls="item-dialog" data-confirm-item="{% url 'trash_change' row.kind row.pk 'purge' %}">Delete Permanently</button>
     </div>{% endif %}</td>

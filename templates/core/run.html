@@ -20,7 +20,7 @@
 <div class="notice">This is a saved snapshot. New files and test definition changes do not overwrite these results.</div>
 <div class="stack">{% for result in results %}<section class="panel padded"><div class="section-heading flush"><h2>Step {{ result.position }} · {{ result.instruction }}</h2>{% include 'core/partials/status.html' with status=result.qa_status %}</div><p><strong>Expected:</strong> {{ result.expected_result }}</p>{% include 'core/partials/observation.html' %}{% if result.explanation %}<p><strong>QA Explanation:</strong> {{ result.explanation|linebreaksbr }}</p>{% endif %}{% if result.evidence and not result.evidence.trashed_at %}
 {% if request.is_editor %}<form method="post" action="{% url 'download_evidence' result.pk %}" class="archive-tools" data-download>
-{% csrf_token %}<label>Team Key <input type="password" name="evidence_key" required autocomplete="off"></label>
+{% csrf_token %}
 <button class="button">Download Evidence · Step {{ result.position }}</button>{% if request.is_editor %}<button type="button" class="trash-link" aria-haspopup="dialog" aria-controls="item-dialog" data-confirm-item="{% url 'trash_change' 'evidence' result.evidence.pk 'move' %}">Delete Attachment</button>{% endif %}</form>{% endif %}{% endif %}
 </section>{% endfor %}</div>
 {% if run.file_sha256 %}

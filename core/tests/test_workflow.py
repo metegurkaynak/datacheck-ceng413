@@ -141,9 +141,8 @@ class WorkflowTests(DjangoTestCase):
 
     def test_trash_blocks_edits_but_keeps_results(self):
         run = self.saved_run()
-        with self.settings(TRASH_KEY="test"):
-            self.client.post(reverse("trash_change", args=["project", self.project.pk,"move"]),
-                             {"confirm":"move","trash_key":"test"})
+        self.client.post(reverse("trash_change", args=["project", self.project.pk,"move"]),
+                             {"confirm":"move"})
         self.assertEqual(self.client.get(reverse("project_edit", args=[self.project.pk])).status_code, 404)
         self.assertEqual(self.client.get(reverse("run_detail", args=[run.pk])).status_code, 404)
         self.assertTrue(TestRun.all_objects.filter(pk=run.pk).exists())

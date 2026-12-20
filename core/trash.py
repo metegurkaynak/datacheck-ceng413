@@ -1,6 +1,5 @@
 """One deadline per explicitly trashed record. Children follow the parent."""
 from datetime import timedelta
-from django.conf import settings
 from django.contrib import messages
 from django.core import signing
 from django.db import transaction
@@ -9,10 +8,8 @@ from django.http import HttpResponse, JsonResponse
 from django.urls import reverse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from .key_limits import check_key, remaining
 from .models import KeyAttempts
 from django.views.decorators.cache import never_cache
-from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_http_methods
 from .models import Project, Epic, Requirement, Sprint, TestCase, TestStep, TestRun, Evidence
 from .services import bump_definition
@@ -63,19 +60,32 @@ def available(model, deleted):
 @require_GET
 def trash_list(request):
     rows = []
+    labels = {model: label for model, label, _ in KINDS.values()}
     for kind, (model, label, _) in KINDS.items():
-        items = available(model, True)
+        # List every explicit deletion, even when its parent was deleted later.
+        paths = [path[:-2] for path in model.trash_paths if path]
+        items = model.all_objects.filter(trashed_at__isnull=False)
+        if paths:
+            items = items.select_related(*paths)
         if model == Evidence:
             items = items.defer("data")
         for item in items:
+            # Paths run from the immediate owner to the root. Restore the root first.
+            blocked_by = None
+            for path in reversed(paths):
+                owner = item
+                for field in path.split("__"):
+                    owner = getattr(owner, field)
+                if owner.trashed_at is not None:
+                    blocked_by = f"{labels[type(owner)]} #{owner.pk}"
+                    break
             deadline = item.trashed_at + RETENTION
             rows.append(dict(kind=kind, label=label, name=describe(item), pk=item.pk,
-                             deleted_on=item.trashed_at, deadline=deadline, expired=deadline <= timezone.now()))
+                             blocked_by=blocked_by, deleted_on=item.trashed_at, deadline=deadline, expired=deadline <= timezone.now()))
     return render(request, "core/trash.html", {"rows": sorted(rows, key=lambda row: row["deadline"])})
 
 
 @never_cache
-@sensitive_post_parameters("trash_key")
 @require_http_methods(["GET", "POST"])
 @transaction.atomic
 def change(request, kind, pk, action):
@@ -102,8 +112,7 @@ def change(request, kind, pk, action):
         back = reverse("run_detail", args=[item.result.run_id])
     else:
         back = reverse(kind + "_detail", args=[pk])
-    context = {"back": back, "item_id": pk, "label": label, "name": describe(item), "scope": scope, "restoring": restoring,
-               "locked": not settings.TRASH_KEY}
+    context = {"back": back, "item_id": pk, "label": label, "name": describe(item), "scope": scope, "restoring": restoring}
     context.update(action=action, permanent=permanent)
     if permanent:
         # Bind irreversible confirmation to this specific deletion, even across restores.
@@ -112,17 +121,7 @@ def change(request, kind, pk, action):
     dialog = request.headers.get("X-Item-Dialog") == "1"
     template = "core/partials/item_confirmation.html" if dialog else "core/trash_confirm.html"
     if request.method == "GET":
-        context["wait"] = remaining(request, "trash")
-        if context["wait"]:
-            context["error"] = "Too many incorrect attempts."
         return render(request, template, context)
-    error, wait = check_key(request, "trash")
-    if error:
-        context.update(error=error, wait=wait)
-        response = render(request, template, context, status=429 if wait else 403)
-        if wait:
-            response["Retry-After"] = str(wait)
-        return response
     if request.POST.get("confirm") != action:
         return HttpResponse("Confirmation required.", status=400)
     if permanent:

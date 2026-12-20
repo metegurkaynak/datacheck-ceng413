@@ -1,16 +1,11 @@
 from pathlib import Path
 from django.core.exceptions import ValidationError
-from .key_limits import check_key
 from .models import Evidence
 
 
 def attachments(request, run):
     if not request.FILES:
         return []
-    error, wait = check_key(request, "evidence")
-    if error:
-        request.key_wait = wait
-        raise ValidationError(error)
     if len(request.FILES) > 4:
         raise ValidationError("Attach at most four evidence files per run.")
     fields = {f"evidence_{step.pk}": step for step in run.step_results.all()}

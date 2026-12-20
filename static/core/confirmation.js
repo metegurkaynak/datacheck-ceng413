@@ -19,7 +19,7 @@ if (itemDialog && typeof itemDialog.showModal === "function") {
   if (standalone && returnLink) {
     setContent(standalone);
     itemDialog.showModal();
-    (standalone.querySelector("input[type=password], [data-dismiss]") || closeButton).focus();
+    (standalone.querySelector("[data-dismiss]") || closeButton).focus();
   }
   let draftForm;
   document.addEventListener("submit", event => {
@@ -54,11 +54,7 @@ if (itemDialog && typeof itemDialog.showModal === "function") {
     const form = section.querySelector("form");
     if (form && !matchesAction(form)) throw new Error("Unexpected confirmation action");
     setContent(section);
-    const alert = section.querySelector("[data-wait]");
-    if (alert && Number(alert.dataset.wait)) {
-      keyCountdown(alert, Number(alert.dataset.wait), section.querySelector("button[type=submit]"));
-    }
-    (section.querySelector("input[type=password], [data-dismiss]") || closeButton).focus();
+    (section.querySelector("[data-dismiss]") || closeButton).focus();
   }
 
   document.addEventListener("click", async event => {
@@ -123,8 +119,7 @@ if (itemDialog && typeof itemDialog.showModal === "function") {
         location.assign(destination);
         return;
       }
-      if ([403, 429].includes(response.status)) await showConfirmation(response);
-      else showMessage("This item is no longer available. Refresh the page.");
+      showMessage("This item is no longer available. Refresh the page.");
     } catch {
       showMessage("Could not confirm the change. Refresh before trying again.");
     } finally {
