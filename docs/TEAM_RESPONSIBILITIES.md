@@ -28,4 +28,4 @@ The initial code baseline was generated with AI assistance. Ownership below mean
 - Bilal: QA (test steps, invalid CSV, saved failure, corrected CSV, history).
 - Both: code questions, CI, Docker, and deployment explanation.
 
-The briefing's feature ranges divide as Mete FR-01–08 and FR-14–17; Bilal FR-09–13 and FR-18–24. Count equality is not a guarantee of equal effort. Rebalance actual work after each working session.
+The briefing's feature ranges divide as Mete FR-01-08 and FR-14-17; Bilal FR-09-13 and FR-18-24. Count equality is not a guarantee of equal effort. Rebalance actual work after each working session.

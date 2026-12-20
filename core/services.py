@@ -83,9 +83,9 @@ def create_run(test_case, uploaded_file=None):
 @transaction.atomic
 def finalize_run(run, decisions):
     locked_run = TestRun.objects.select_for_update().get(pk=run.pk)
-    if locked_run.state == TestRun.State.FINAL:
+    if locked_run.state != TestRun.State.DRAFT:
         raise ValidationError(
-            "This run has already been saved. Create a new run to record new results."
+            "Only active drafts can be saved."
         )
 
     results = list(locked_run.step_results.all())

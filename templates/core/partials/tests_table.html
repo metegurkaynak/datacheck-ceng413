@@ -1,5 +1,5 @@
 <div class="table-wrap"><table>
-  <thead><tr><th>Test case</th><th>Requirement</th><th>Steps</th><th>Current result</th><th></th></tr></thead>
+  <thead><tr><th>Test Case</th><th>Requirement</th><th>Steps</th><th>Current Result</th><th></th></tr></thead>
   <tbody>{% for test in tests %}<tr>
     <td><a class="table-title" href="{% url 'test_detail' test.pk %}">{{ test.title }}</a><small class="block muted">TC-{{ test.pk }} · definition v{{ test.definition_version }}</small></td>
     <td><a href="{% url 'requirement_detail' test.requirement_id %}">{{ test.requirement.code }}</a></td><td>{{ test.steps.count }}</td>

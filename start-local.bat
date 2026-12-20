@@ -18,9 +18,11 @@ set "DATABASE_URL="
 if not defined DJANGO_SECRET_KEY (
     for /f "delims=" %%K in ('.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"') do set "DJANGO_SECRET_KEY=%%K"
 )
+set "SEED_DEMO=0"
+if not exist "var\db.sqlite3" set "SEED_DEMO=1"
 .venv\Scripts\python.exe manage.py migrate --noinput
 if errorlevel 1 goto failed
-.venv\Scripts\python.exe manage.py seed_demo
+if "%SEED_DEMO%"=="1" .venv\Scripts\python.exe manage.py seed_demo
 if errorlevel 1 goto failed
 echo.
 echo DataCheck: http://127.0.0.1:8000/

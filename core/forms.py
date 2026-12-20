@@ -21,6 +21,7 @@ class EpicForm(forms.ModelForm):
 class RequirementForm(forms.ModelForm):
     class Meta:
         model = Requirement
+        labels = {"acceptance_criteria": "Acceptance Criteria"}
         fields = ["epic", "title", "description", "acceptance_criteria"]
         widgets = {
             "description": forms.Textarea(attrs={"rows": 3}),
@@ -29,7 +30,7 @@ class RequirementForm(forms.ModelForm):
 
     def __init__(self, *args, project, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["epic"].queryset = project.epics.filter(is_archived=False)
+        self.fields["epic"].queryset = project.epics.all()
         self.fields["acceptance_criteria"].help_text = (
             "Describe a measurable condition, such as: every price is numeric "
             "and at least zero."
@@ -56,7 +57,6 @@ class SprintForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["requirements"].queryset = Requirement.objects.filter(
             epic__project=project,
-            epic__is_archived=False,
         )
         if self.instance.pk and not self.is_bound:
             self.initial["requirements"] = self.instance.requirements.values_list(
@@ -74,7 +74,6 @@ class TestCaseForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["requirement"].queryset = Requirement.objects.filter(
             epic__project=project,
-            epic__is_archived=False,
         )
 
 

@@ -96,3 +96,9 @@ CSV_ERROR_EXAMPLES = 20
 DATA_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = CSV_MAX_BYTES
 
+
+# Use a separate secret for the public demo's file operations.
+EVIDENCE_KEY = os.environ.get("DATACHECK_EVIDENCE_KEY", "")
+DATA_UPLOAD_MAX_NUMBER_FILES = 10
+
+TRASH_KEY = os.environ.get("DATACHECK_TRASH_KEY", "")

@@ -1,8 +1,35 @@
 {% extends 'base.html' %}
 {% block title %}Run #{{ run.pk }}{% endblock %}
 {% block content %}
-<div class="page-heading"><div><div class="eyebrow">SAVED RUN #{{ run.pk }} · DEFINITION V{{ run.definition_version }}</div><h1>{{ run.test_title }}</h1><p>{{ run.file_name }} · {{ run.row_count }} rows · {{ run.finalized_at|date:'d M Y, H:i' }}</p><div class="actions">{% include 'core/partials/status.html' with status=run.result_status %}<a class="text-link" href="{% url 'requirement_detail' run.test_case.requirement_id %}">View requirement →</a></div></div>{% if not project.is_archived and not run.test_case.requirement.epic.is_archived %}<a class="button" href="{% url 'run_create' run.test_case_id %}">Run another file</a>{% endif %}</div>
+<a class="back-link" href="{% url 'history' project.pk %}">← Run History</a>
+<div class="page-heading run-heading">
+  <div>
+    <div class="eyebrow">SAVED RUN #{{ run.pk }} · DEFINITION V{{ run.definition_version }}</div>
+    <div class="requirement-title-row"><h1>{{ run.test_title }}</h1>
+      {% include 'core/partials/status.html' with status=run.result_status %}
+    </div>
+    <div class="run-meta"><span>{{ run.file_name }}</span>
+      {% if run.file_sha256 %}<span>{{ run.row_count }} row{{ run.row_count|pluralize }}</span>{% endif %}
+      <span>{{ run.finalized_at|date:'d M Y, H:i' }}</span>
+    </div>
+  </div>
+  <div class="actions">
+    <a class="button button--secondary" href="{% url 'requirement_detail' run.test_case.requirement_id %}">View Requirement →</a>
+    <a class="button" href="{% url 'run_create' run.test_case_id %}">Run Another File</a></div>
+</div>
 <div class="notice">This is a saved snapshot. New files and test definition changes do not overwrite these results.</div>
-<div class="stack">{% for result in results %}<section class="panel padded"><div class="section-heading flush"><h2>Step {{ result.position }} · {{ result.instruction }}</h2>{% include 'core/partials/status.html' with status=result.qa_status %}</div><p><strong>Expected:</strong> {{ result.expected_result }}</p>{% include 'core/partials/observation.html' %}{% if result.explanation %}<p><strong>QA explanation:</strong> {{ result.explanation|linebreaksbr }}</p>{% endif %}</section>{% endfor %}</div>
-<div class="file-fingerprint"><span class="eyebrow">FILE SHA-256</span><code>{{ run.file_sha256 }}</code></div>
+<div class="stack">{% for result in results %}<section class="panel padded"><div class="section-heading flush"><h2>Step {{ result.position }} · {{ result.instruction }}</h2>{% include 'core/partials/status.html' with status=result.qa_status %}</div><p><strong>Expected:</strong> {{ result.expected_result }}</p>{% include 'core/partials/observation.html' %}{% if result.explanation %}<p><strong>QA Explanation:</strong> {{ result.explanation|linebreaksbr }}</p>{% endif %}{% if result.evidence and not result.evidence.trashed_at %}
+<form method="post" action="{% url 'download_evidence' result.pk %}" class="archive-tools" data-download>
+{% csrf_token %}<label>Team Key <input type="password" name="evidence_key" required autocomplete="off"></label>
+<button class="button">Download Evidence · Step {{ result.position }}</button><a class="trash-link" href="{% url 'trash_change' 'evidence' result.evidence.pk 'move' %}">Delete Attachment</a></form>{% endif %}
+</section>{% endfor %}</div>
+{% if run.file_sha256 %}
+<div class="file-fingerprint">
+  <span class="eyebrow">FILE SHA-256</span>
+  <div class="hash-row">
+    <code title="{{ run.file_sha256 }}" tabindex="0">{{ run.file_sha256|slice:":16" }}…{{ run.file_sha256|slice:"-12:" }}</code>
+    <button class="button copy-hash" type="button" aria-live="polite" hidden>Copy</button>
+  </div>
+</div>
+{% endif %}
 {% endblock %}

@@ -132,16 +132,19 @@ class WorkflowTests(DjangoTestCase):
         with self.assertRaises(ValidationError):
             SprintRequirement(sprint=sprint, requirement=other_requirement).full_clean()
 
-    def test_get_cannot_archive_or_copy(self):
-        self.assertEqual(self.client.get(reverse("project_archive", args=[self.project.pk])).status_code, 405)
+    def test_get_cannot_delete_or_copy(self):
+        self.assertContains(self.client.get(reverse("trash_change", args=["project", self.project.pk, "move"])), "Trash")
+        self.assertTrue(Project.objects.filter(pk=self.project.pk).exists())
         self.assertEqual(self.client.get(reverse("test_copy", args=[self.case.pk])).status_code, 405)
 
-    def test_archiving_blocks_edits_but_keeps_results(self):
+    def test_trash_blocks_edits_but_keeps_results(self):
         run = self.saved_run()
-        self.client.post(reverse("project_archive", args=[self.project.pk]))
-        self.assertEqual(self.client.get(reverse("project_edit", args=[self.project.pk])).status_code, 403)
-        self.assertEqual(self.client.get(reverse("run_detail", args=[run.pk])).status_code, 200)
-        self.assertEqual(self.case.runs.count(), 1)
+        with self.settings(TRASH_KEY="test"):
+            self.client.post(reverse("trash_change", args=["project", self.project.pk,"move"]),
+                             {"confirm":"move","trash_key":"test"})
+        self.assertEqual(self.client.get(reverse("project_edit", args=[self.project.pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("run_detail", args=[run.pk])).status_code, 404)
+        self.assertTrue(TestRun.all_objects.filter(pk=run.pk).exists())
 
     def test_full_browser_workflow_and_live_board(self):
         sprint = Sprint.objects.create(project=self.project, name="Sprint 1")

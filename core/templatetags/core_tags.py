@@ -5,7 +5,7 @@ register = template.Library()
 
 @register.filter
 def status_label(value):
-    return {"PASSED": "Passed", "VERIFIED": "Verified", "FAILED": "Failed", "NOT_RUN": "Not run", "WAITING": "Waiting for tests"}.get(str(value), str(value))
+    return {"PASSED": "Passed", "VERIFIED": "Verified", "FAILED": "Failed", "NOT_RUN": "Not Run", "WAITING": "Pending"}.get(str(value), str(value))
 
 
 @register.filter

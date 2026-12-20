@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Recently Deleted{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'dashboard' %}">← All Projects</a>
+<div class="page-heading"><div>
+  <div class="eyebrow">WORKSPACE</div>
+  <h1>Recently Deleted</h1>
+  <p>Restore items within 15 days or delete them permanently now.</p>
+</div></div>
+<section class="panel"><div class="table-wrap"><table class="recovery-table">
+  <colgroup><col><col class="kind"><col class="date"><col class="date"><col class="action"></colgroup>
+  <thead><tr><th>Item</th><th>Type</th><th>Deleted On</th><th>Recovery Deadline</th><th>Action</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+  <tr>
+    <td><strong>{{ row.name }}</strong>{% if row.kind != 'run' %}<small class="block muted">#{{ row.pk }}</small>{% endif %}</td>
+    <td>{{ row.label }}</td>
+    <td>{{ row.deleted_on|date:"d M Y, H:i" }}</td>
+    <td>{{ row.deadline|date:"d M Y, H:i" }}</td>
+    <td>{% if row.expired %}Expired{% else %}<div class="recovery-actions">
+      <a class="add-action" data-confirm-item href="{% url 'trash_change' row.kind row.pk 'restore' %}">Restore</a>
+      <a class="add-action purge-link" data-confirm-item href="{% url 'trash_change' row.kind row.pk 'purge' %}">Delete Permanently</a>
+    </div>{% endif %}</td>
+  </tr>
+  {% empty %}<tr><td colspan="5"><div class="empty">No recently deleted items.</div></td></tr>{% endfor %}
+  </tbody></table></div></section>
+{% endblock %}

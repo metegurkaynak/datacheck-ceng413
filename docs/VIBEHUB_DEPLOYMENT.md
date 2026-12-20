@@ -43,3 +43,24 @@ The image uses `docker-entrypoint.sh`, applies migrations, and execs Gunicorn. G
 If the platform accepts Kubernetes manifests, `deploy/kubernetes.yaml` illustrates the relevant settings. Replace the image and hostname and create a Secret named `datacheck-secrets` containing `DJANGO_SECRET_KEY` and `DATABASE_URL`. No real Secret manifest is supplied. Use the platform's supported deployment method when it does not accept raw manifests.
 
 The local `.env` generator and DEBUG=1 Compose setup are for localhost development; they are not a production configuration to upload unchanged.
+
+## Upgrade from core 0001
+
+1. Back up PostgreSQL before deployment. Build the updated source and review the CI and image scan results.
+2. For evidence, configure DATACHECK_EVIDENCE_KEY as a private web service **Secret**. Use a unique random string of at least 32 characters. Keep it out of Git and screen sharing. When unset, upload and download are disabled. Existing evidence remains in the database. Rotation changes access to all stored files. For local Compose set the variable in the private .env file. For a native server export it in the shell.
+3. The single-replica entrypoint runs migrations by default. If RUN_MIGRATIONS is 0, run python manage.py migrate once before switching traffic. Migration 0004 removes the archive flags. Plan a maintenance window and stop old workers before migrating. Previously archived items become active unless already in Recently Deleted. Existing trash deadlines stay unchanged. Check sprint totals after migration. A rollback that needs the old flags requires the pre-upgrade backup.
+4. Verify /healthz and /readyz, prior saved runs, delete and restore, and one synthetic attachment download after restart.
+
+Evidence is stored in the application database. Each file is limited to 512 KiB. PNG and JPEG signatures and UTF-8 text are checked. Downloads are forced as binary files. This is not malware scanning. A shared key protects file access only. QA notes and other application actions remain public. Monitor storage and set gateway request limits. Do not use this demo for confidential data.
+
+### Recently Deleted release (migration 0004_delete_and_trash)
+
+- Back up the database before deployment. Run python manage.py migrate before serving requests. The migration preserves existing per-project requirement numbers. Deleted numbers are not reused. Keep RUN_MIGRATIONS enabled for the standard single-replica setup.
+- Add DATACHECK_TRASH_KEY as a private environment secret, distinct from DATACHECK_EVIDENCE_KEY. Never commit either value. Without the trash key, the deployed app disables move and restore. Only localhost in debug mode works without a configured trash key. This is a shared authorization key, not per-user access control.
+- A confirmed move to Recently Deleted starts a 15-day deadline for the entire owned subtree, including saved runs and attachments. Changing or removing the key does not stop previously scheduled deletion. Keep the key available for restores.
+- The supplied WSGI processes start cleanup after loading Django, then retry at five-minute intervals. Leave Gunicorn preload disabled. Check logs for "Recently Deleted cleanup failed" and verify the health endpoints after rollout. If no worker runs, expired rows are cleaned on the next startup.
+- Smoke test with disposable records. Confirm that cancelling leaves records untouched, then move and restore one item. Do not test permanent deletion on real project data.
+
+### Immediate deletion
+
+A holder of DATACHECK_TRASH_KEY can now permanently delete records from Recently Deleted before the automatic deadline. Restrict this key to trusted team members. Test only with disposable records. This update requires no additional migration over v9.

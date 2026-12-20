@@ -1,16 +1,18 @@
 from django.urls import path
-from . import views
+from . import views, trash
 
 urlpatterns = [
+    path("trash/", trash.trash_list, name="trash"),
+    path("trash/<str:kind>/<int:pk>/<str:action>/", trash.change, name="trash_change"),
+    path("runs/<int:pk>/draft/", views.draft_state, name="draft_state"),
+    path("results/<int:pk>/evidence/", views.download_evidence, name="download_evidence"),
     path("", views.dashboard, name="dashboard"),
     path("projects/new/", views.project_create, name="project_create"),
     path("projects/<int:pk>/", views.project_detail, name="project_detail"),
     path("projects/<int:pk>/edit/", views.project_edit, name="project_edit"),
-    path("projects/<int:pk>/archive/", views.project_archive, name="project_archive"),
     path("projects/<int:pk>/board.json", views.project_board, name="project_board"),
     path("projects/<int:project_pk>/epics/new/", views.epic_edit, name="epic_create"),
     path("epics/<int:pk>/edit/", views.epic_edit, name="epic_edit"),
-    path("epics/<int:pk>/archive/", views.epic_archive, name="epic_archive"),
     path("projects/<int:project_pk>/requirements/new/", views.requirement_edit, name="requirement_create"),
     path("requirements/<int:pk>/", views.requirement_detail, name="requirement_detail"),
     path("requirements/<int:pk>/edit/", views.requirement_edit, name="requirement_edit"),

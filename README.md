@@ -1,6 +1,6 @@
 # DataCheck
 
-CSV data quality and requirements, sprint, and test tracking for CENG413 — Software Quality Standards.
+CSV data quality and requirements, sprint, and test tracking for CENG413 - Software Quality Standards.
 
 **Team:** Mete Gürkaynak (230212058) and Bilal Can Uğur (230212003).  
 **[Live application](https://ceng413-230212058.okan-uni.atptech.services/)** · [GitHub Actions](https://github.com/metegurkaynak/datacheck-ceng413/actions) · [Verification](docs/VERIFICATION.md)  
@@ -48,14 +48,14 @@ The local launchers use SQLite only for development. Persistent deployment data 
 
 ## Live demo
 
-Use synthetic data only. The public demo has no per-user access controls. Open **Product Data Migration → Sprint 1 – Data Quality Validation**. Select **Required Product Fields** to compare the CSV test and the manual review. In **Run history**, compare runs #1 and #2 to see the original price error and the corrected delivery. The board reflects current results and may change after further runs.
+Use synthetic data only. The public demo has no per-user access controls. Open **Product Data Migration → Sprint 1 - Data Quality Validation**. Select **Required Product Fields** to compare the CSV test and the manual review. In **Run history**, compare runs #1 and #2 to see the original price error and the corrected delivery. The board reflects current results and may change after further runs.
 
 A test with only manual steps can run without a file. Inspect the data separately, record the QA decision and explain the evidence. The automated observation remains **Not run**. History displays **(manual run)** with zero uploaded rows. Any automated step requires a CSV.
 
 ## Local demo with seed data
 
 1. Open **Product Data Migration**. Synthetic seed data starts with two verified requirements and one failed price requirement.
-2. Open **Sprints & board → Sprint 1 — Basic data acceptance** in another tab.
+2. Open **Sprints & board → Sprint 1 - Basic data acceptance** in another tab.
 3. Open **Test cases → Prices are numeric and non-negative → Run CSV check**.
 4. Upload `samples/invalid_products.csv`. Numeric values pass; the non-negative price step fails.
 5. Review the observations and save the QA results. The requirement and board show Failed.
@@ -168,9 +168,9 @@ See `docs/VIBEHUB_DEPLOYMENT.md` for the exact environment contract. Key setting
 
 ## Course scope and current limits
 
-`docs/REQUIREMENTS_MAPPING.md` maps the implementation to the five feature groups in the briefing. The briefing lists FR-01–24 in groups; no individual detailed specification was supplied.
+`docs/REQUIREMENTS_MAPPING.md` maps the implementation to the five feature groups in the briefing. The briefing lists FR-01-24 in groups; no individual detailed specification was supplied.
 
-This first version is a shared course-demo workspace. Login and project-level roles, evidence attachments, AI features, Excel, automatic correction, and large-file processing remain outside its scope. PM, BA, and QA workflows are implemented without pretending that two developers require three accounts.
+This first version is a shared course-demo workspace. Login and project-level roles, AI features, Excel, automatic correction, and large-file processing remain outside its scope. PM, BA, and QA workflows are implemented without pretending that two developers require three accounts.
 
 See [verification results](docs/VERIFICATION.md), [course requirements](docs/REQUIREMENTS_MAPPING.md) and the [AI usage log](AI_USAGE_LOG.md).
 
@@ -179,3 +179,35 @@ See [verification results](docs/VERIFICATION.md), [course requirements](docs/REQ
 - [Django documentation](https://docs.djangoproject.com/en/5.2/)
 - [Python CSV module](https://docs.python.org/3.12/library/csv.html)
 - [PyPA pip-audit](https://github.com/pypa/pip-audit)
+
+## Delete, evidence and form updates
+
+Apply migrations through 0004_delete_and_trash with python manage.py migrate. See [deployment notes](docs/VIBEHUB_DEPLOYMENT.md) for evidence setup. Use this version on top of the original main branch with core migration 0001, without mixing in the separate reporting prototype.
+
+- Delete opens a confirmation dialog. Cancel leaves the record intact. Restore from Recently Deleted within 15 days.
+- Removing a step changes the definition. Saved snapshots remain intact. A cancelled draft can be restored from Run history. Unsubmitted notes and file selections are lost. Final decisions cannot be edited. Explicit deletion through Recently Deleted also removes the saved snapshot after 15 days.
+- During QA review, enter the evidence key and choose a PNG, JPEG, TXT or LOG per step (512 KiB per file, four files total). Download from Run history → View with the same key. Use synthetic files only. This shared workspace has no individual accounts.
+- JavaScript blocks repeated submits of the pending form and restores controls on browser navigation. The existing transaction and row lock protect final QA decisions. Different tabs or direct HTTP calls can still submit duplicate creation requests.
+
+### Demo talking points
+
+1. Delete moves records to Recently Deleted for 15 days before permanent deletion.
+2. A reviewer can attach a screenshot or a log to a test step. We store it in the database and require a team key for file access.
+3. We disable the submit button while the form is being sent. The server also checks whether a test run has already been saved.
+
+### Cancelling changes
+
+Select **Cancel** to leave a create, edit or CSV upload form without saving. A new test opened from a requirement returns there. **Remove file** clears only that step's pending evidence before submission. **Review later** keeps the draft, while **Cancel draft** marks it cancelled. Neither saves unsubmitted notes or file selections. Final results and saved evidence stay unchanged.
+
+### Recently Deleted and recovery
+
+1. Choose **Delete** on the project, epic, requirement, test case or sprint. Review the scope and confirm **Delete**.
+2. For a step, use **Delete** on the test page. For a draft or saved run, use **Delete** in Run History. For a saved attachment, open the run and use **Delete Attachment**.
+3. Open **Recently Deleted** in the sidebar to see Deleted On and Recovery Deadline. Choose **Restore** and confirm before 15 days have elapsed. Restore parents first. A separately trashed child keeps its earlier deadline.
+4. After 15 days, the next cleanup permanently deletes the item and all owned records, including saved runs, step results and evidence. Sprints own memberships only. Removing a step changes the test version without rewriting historical snapshots. Restored steps reuse their previous position if free or move to the end. Removing a run can change the current status.
+
+The default WSGI server checks at startup and every five minutes while running, even without traffic. Downtime delays cleanup without extending the restore deadline. The local launchers seed example data only when creating the database. For a shared deployment configure DATACHECK_TRASH_KEY as a private secret. See docs/VIBEHUB_DEPLOYMENT.md.
+
+### Immediate deletion
+
+In Recently Deleted, choose Restore or Delete Permanently. Permanent deletion requires a separate confirmation and removes the item and its owned contents immediately. Cancelling leaves the original 15-day deadline unchanged. A confirmation expires after 15 minutes. Reopen it if needed. In production the same private DATACHECK_TRASH_KEY is required for all three actions.

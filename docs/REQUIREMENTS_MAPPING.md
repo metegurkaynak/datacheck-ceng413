@@ -4,11 +4,11 @@ Source: the supplied `TermProject.pptx`. It summarizes 24 features in five range
 
 | Briefing group | Implementation | Verification |
 | --- | --- | --- |
-| FR-01–04: project and epic | Create/edit/archive/restore projects and epics; epic priority | Web forms; archive/read-only test |
-| FR-05–08: requirements | Create/edit, acceptance criteria, text/epic/status filters, linked tests | Project and requirement pages; scoped forms |
-| FR-09–13: test cases | Requirement link, edit, ordered steps, up/down reordering, independent copy | Copy and reordering tests; test detail page |
-| FR-14–17: sprint | Create/edit, selected requirements add/remove, dates, planned/active/completed | Scoped membership validation; sprint board |
-| FR-18–24: execution/live status | CSV observations, manual step results, QA explanations, derived statuses, three-second board updates, immutable saved history | End-to-end HTTP workflow; truth tables; history/version tests |
+| FR-01-04: project and epic | Create/edit/delete/restore projects and epics; epic priority | Web forms; trash recovery test |
+| FR-05-08: requirements | Create/edit, acceptance criteria, text/epic/status filters, linked tests | Project and requirement pages; scoped forms |
+| FR-09-13: test cases | Requirement link, edit, ordered steps, up/down reordering, independent copy | Copy and reordering tests; test detail page |
+| FR-14-17: sprint | Create/edit, selected requirements add/remove, dates, planned/active/completed | Scoped membership validation; sprint board |
+| FR-18-24: execution/live status | CSV observations, manual step results, QA explanations, derived statuses, three-second board updates, immutable saved history | End-to-end HTTP workflow; truth tables; history/version tests |
 
 ## Core logic
 
@@ -27,8 +27,12 @@ Failure wins over pending results. A requirement is Verified only when it has li
 
 ## Optional features deliberately deferred
 
-Login/project permissions, evidence file attachments, and AI-generated suggestions. A manual QA step is supported, but there is no role-based access claim. The Okan demo is a technical reference; its university theme, chat page, Go language, and email page are not used as additional term project requirements.
+Login/project permissions and AI-generated suggestions. A manual QA step is supported, but there is no role-based access claim. The Okan demo is a technical reference; its university theme, chat page, Go language, and email page are not used as additional term project requirements.
 
 ## Delivery example semantics
 
 The tracked requirements describe a CSV delivery's acceptance contract. For example, prices must be numeric and non-negative. A negative input correctly produces a Failed delivery result. DataCheck's own unit tests verify that this rejection is implemented correctly and should themselves pass.
+
+## Extensions
+
+Delete and restore within 15 days are available for projects, epics, requirements, test cases and sprints. Drafts can be cancelled and restored. QA reviewers can attach evidence with the shared key. A submit guard reduces accidental repeat clicks.

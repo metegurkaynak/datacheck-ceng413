@@ -1,5 +1,5 @@
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 from django.db.models import Q
 
 
@@ -33,10 +33,34 @@ def combine_tests(statuses):
     return RequirementStatus.WAITING
 
 
-class Project(models.Model):
+class VisibleManager(models.Manager):
+    def get_queryset(self):
+        filters = {path + "trashed_at__isnull": True for path in self.model.trash_paths}
+        return super().get_queryset().filter(**filters)
+
+
+class Trashable(models.Model):
+    trashed_at = models.DateTimeField(null=True, editable=False, db_index=True)
+    objects = VisibleManager()
+    all_objects = models.Manager()
+
+    class Meta:
+        abstract = True
+
+
+class Project(Trashable):
+    last_requirement = models.PositiveIntegerField(default=0, editable=False)
+    trash_paths = ('',)
+
+    @property
+    def display_description(self):
+        # Keep existing demo installations readable without modifying saved data.
+        if self.name == "Product Data Migration" and self.description == "Prepare a clean product catalog for delivery. Track acceptance criteria, CSV checks, and each correction.":
+            return "Validate product data, track requirements, and manage test results."
+        return self.description
+
     name = models.CharField(max_length=120)
     description = models.TextField(blank=True)
-    is_archived = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -46,7 +70,9 @@ class Project(models.Model):
         return self.name
 
 
-class Epic(models.Model):
+class Epic(Trashable):
+    trash_paths = ('', 'project__')
+
     class Priority(models.IntegerChoices):
         LOW = 1, "Low"
         MEDIUM = 2, "Medium"
@@ -56,7 +82,6 @@ class Epic(models.Model):
     title = models.CharField(max_length=160)
     description = models.TextField(blank=True)
     priority = models.PositiveSmallIntegerField(choices=Priority, default=Priority.MEDIUM)
-    is_archived = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["-priority", "title", "pk"]
@@ -65,7 +90,14 @@ class Epic(models.Model):
         return self.title
 
 
-class Requirement(models.Model):
+class Requirement(Trashable):
+    trash_paths = ('', 'epic__', 'epic__project__')
+
+
+    @property
+    def active_tests(self):
+        return self.test_cases.all()
+
     epic = models.ForeignKey(Epic, on_delete=models.CASCADE, related_name="requirements")
     title = models.CharField(max_length=180)
     description = models.TextField(blank=True)
@@ -82,18 +114,33 @@ class Requirement(models.Model):
     def code(self):
         if self.pk is None:
             return "REQ-NEW"
-        project_number = Requirement.objects.filter(
-            epic__project_id=self.epic.project_id,
-            pk__lte=self.pk,
-        ).count()
-        return f"REQ-{project_number:03d}"
+        return f"REQ-{self.number:03d}"
+
+    number = models.PositiveIntegerField(default=0, editable=False)
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            return super().save(*args, **kwargs)
+        with transaction.atomic():
+            project = Project.objects.select_for_update().get(pk=self.epic.project_id)
+            project.last_requirement += 1
+            project.save(update_fields=["last_requirement"])
+            self.number = project.last_requirement
+            return super().save(*args, **kwargs)
 
     @property
     def current_status(self):
-        return combine_tests(test.current_status for test in self.test_cases.all())
+        return combine_tests(test.current_status for test in self.active_tests)
 
 
-class Sprint(models.Model):
+class Sprint(Trashable):
+    trash_paths = ('', 'project__')
+
+
+    @property
+    def active_requirements(self):
+        return self.requirements.all()
+
     class State(models.TextChoices):
         PLANNED = "PLANNED", "Planned"
         ACTIVE = "ACTIVE", "Active"
@@ -131,7 +178,9 @@ class SprintRequirement(models.Model):
             raise ValidationError("Sprint and requirement must belong to the same project.")
 
 
-class TestCase(models.Model):
+class TestCase(Trashable):
+    trash_paths = ('', 'requirement__', 'requirement__epic__', 'requirement__epic__project__')
+
     requirement = models.ForeignKey(Requirement, on_delete=models.CASCADE, related_name="test_cases")
     title = models.CharField(max_length=180)
     description = models.TextField(blank=True)
@@ -150,7 +199,9 @@ class TestCase(models.Model):
         return run.result_status if run else ResultStatus.NOT_RUN
 
 
-class TestStep(models.Model):
+class TestStep(Trashable):
+    trash_paths = ('', 'test_case__', 'test_case__requirement__', 'test_case__requirement__epic__', 'test_case__requirement__epic__project__')
+
     class Check(models.TextChoices):
         MANUAL = "MANUAL", "Manual observation"
         REQUIRED = "REQUIRED", "Required field"
@@ -169,7 +220,7 @@ class TestStep(models.Model):
 
     class Meta:
         ordering = ["position", "pk"]
-        constraints = [models.UniqueConstraint(fields=["test_case", "position"], name="unique_step_position")]
+        constraints = [models.UniqueConstraint(fields=["test_case", "position"], condition=Q(trashed_at__isnull=True), name="unique_active_step_position")]
 
     def clean(self):
         errors = {}
@@ -189,12 +240,15 @@ class TestStep(models.Model):
                 "upper": str(self.upper_bound) if self.upper_bound is not None else None}
 
 
-class TestRun(models.Model):
+class TestRun(Trashable):
+    trash_paths = ('', 'test_case__', 'test_case__requirement__', 'test_case__requirement__epic__', 'test_case__requirement__epic__project__')
+
     class State(models.TextChoices):
         DRAFT = "DRAFT", "Awaiting QA review"
+        CANCELLED = "VOID", "Cancelled"
         FINAL = "FINAL", "Saved"
 
-    test_case = models.ForeignKey(TestCase, on_delete=models.PROTECT, related_name="runs")
+    test_case = models.ForeignKey(TestCase, on_delete=models.CASCADE, related_name="runs")
     definition_version = models.PositiveIntegerField()
     test_title = models.CharField(max_length=180)
     requirement_title = models.CharField(max_length=180)
@@ -227,3 +281,10 @@ class StepResult(models.Model):
     class Meta:
         ordering = ["position", "pk"]
         constraints = [models.UniqueConstraint(fields=["run", "position"], name="unique_result_position")]
+
+
+class Evidence(Trashable):
+    trash_paths = ("", "result__run__", "result__run__test_case__", "result__run__test_case__requirement__", "result__run__test_case__requirement__epic__", "result__run__test_case__requirement__epic__project__")
+    result = models.OneToOneField(StepResult, on_delete=models.CASCADE, related_name="evidence")
+    name = models.CharField(max_length=180)
+    data = models.BinaryField()

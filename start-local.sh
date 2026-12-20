@@ -11,7 +11,9 @@ if [ -z "${DJANGO_SECRET_KEY:-}" ]; then
     DJANGO_SECRET_KEY="$(.venv/bin/python -c 'import secrets; print(secrets.token_urlsafe(48))')"
     export DJANGO_SECRET_KEY
 fi
+seed_demo=0
+if [ ! -f var/db.sqlite3 ]; then seed_demo=1; fi
 .venv/bin/python manage.py migrate --noinput
-.venv/bin/python manage.py seed_demo
+if [ "$seed_demo" = 1 ]; then .venv/bin/python manage.py seed_demo; fi
 printf '\nDataCheck: http://127.0.0.1:8000/\n'
 exec .venv/bin/python manage.py runserver 127.0.0.1:8000 --noreload
