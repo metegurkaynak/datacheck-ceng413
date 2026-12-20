@@ -97,7 +97,7 @@ class ExtensionTests(TestCase):
         listing = reverse("sprint_list", args=[self.project.pk])
         for action in ("move", "restore"):
             url = reverse("trash_change", args=["sprint", self.sprint.pk, action])
-            self.assertContains(self.client.get(url), "Trash")
+            self.assertContains(self.client.get(url), "Recently Deleted")
             self.assertRedirects(self.client.post(url, {"confirm":action, "trash_key":"key"}), reverse("trash"))
             self.assertEqual(self.client.get(listing).context["sprints"].exists(), action=="restore")
         self.assertEqual(self.sprint.requirements.get(),self.req)
@@ -133,7 +133,7 @@ class ExtensionTests(TestCase):
         project = self.project.pk
         for route, args, destination, target in [
             ("project_create", [], "dashboard", []),
-            ("project_edit", [project], "project_detail", [project]),
+            self.assertContains(self.client.get(reverse("trash_change", args=["project", self.project.pk, "move"])), "Recently Deleted")
             ("epic_create", [project], "project_detail", [project]),
             ("epic_edit", [self.req.epic_id], "project_detail", [project]),
             ("requirement_create", [project], "project_detail", [project]),
