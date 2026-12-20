@@ -133,7 +133,7 @@ class WorkflowTests(DjangoTestCase):
             SprintRequirement(sprint=sprint, requirement=other_requirement).full_clean()
 
     def test_get_cannot_delete_or_copy(self):
-        self.assertContains(self.client.get(reverse("trash_change", args=["project", self.project.pk, "move"])), "Trash")
+        self.assertContains(self.client.get(reverse("trash_change", args=["project", self.project.pk, "move"])), "Recently Deleted")
         self.assertTrue(Project.objects.filter(pk=self.project.pk).exists())
         self.assertEqual(self.client.get(reverse("test_copy", args=[self.case.pk])).status_code, 405)
 

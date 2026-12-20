@@ -133,7 +133,7 @@ class ExtensionTests(TestCase):
         project = self.project.pk
         for route, args, destination, target in [
             ("project_create", [], "dashboard", []),
-            self.assertContains(self.client.get(reverse("trash_change", args=["project", self.project.pk, "move"])), "Recently Deleted")
+            ("project_edit", [project], "project_detail", [project]),
             ("epic_create", [project], "project_detail", [project]),
             ("epic_edit", [self.req.epic_id], "project_detail", [project]),
             ("requirement_create", [project], "project_detail", [project]),
