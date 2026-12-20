@@ -1,11 +1,5 @@
 "use strict";
 
-document.querySelectorAll("form[data-confirm]").forEach((form) => {
-  form.addEventListener("submit", (event) => {
-    if (!window.confirm(form.dataset.confirm)) event.preventDefault();
-  });
-});
-
 const boardUrl = document.body.dataset.boardUrl;
 const labels = { VERIFIED: "Verified", PASSED: "Passed", FAILED: "Failed", WAITING: "Pending", NOT_RUN: "Not Run" };
 if (boardUrl) {
@@ -98,6 +92,7 @@ async function saveForm(form) {
       location.assign(destination);
       return;
     }
+    if (response.status === 429) problem.dataset.wait = response.headers.get("Retry-After");
     const page = new DOMParser().parseFromString(await response.text(), "text/html");
     const errors = Array.from(page.querySelectorAll("form[data-save] .errorlist li"));
     problem.textContent = errors.map(item => item.textContent).join(" ") ||
@@ -107,6 +102,7 @@ async function saveForm(form) {
   }
   releaseForm(form);
   form.prepend(problem);
+  if (problem.dataset.wait) keyCountdown(problem, Number(problem.dataset.wait));
   problem.focus();
 }
 
@@ -155,85 +151,35 @@ document.querySelectorAll(".hash-row").forEach(row => {
   });
 });
 
-// Native dialogs keep keyboard focus inside the confirmation and return it on close.
-// The links and POST forms also work without JavaScript.
-const itemDialog = document.getElementById("item-dialog");
-if (itemDialog && typeof itemDialog.showModal === "function") {
-  const content = itemDialog.querySelector(".dialog-content");
-  const closeButton = itemDialog.querySelector(".dialog-close");
-  let loading;
-  let submitting = false;
-
-  function showMessage(text) {
-    const message = document.createElement("p");
-    message.id = "confirm-title";
-    message.setAttribute("role", "status");
-    message.textContent = text;
-    content.replaceChildren(message);
-  }
-
-  async function showConfirmation(response) {
-    const page = new DOMParser().parseFromString(await response.text(), "text/html");
-    const section = page.querySelector(".confirm-body");
-    if (!section) throw new Error("Confirmation unavailable");
-    content.replaceChildren(section);
-    (section.querySelector("input[type=password], [data-dismiss]") || closeButton).focus();
-  }
-
-  document.addEventListener("click", async event => {
-    const link = event.target.closest("a[data-confirm-item]");
-    if (!link || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey ||
-        event.shiftKey || event.altKey || itemDialog.open) return;
+document.querySelectorAll("form[data-download]").forEach(form => {
+  form.addEventListener("submit", async event => {
     event.preventDefault();
-    loading = new AbortController();
-    const signal = loading.signal;
-    showMessage("Loading…");
-    itemDialog.showModal();
-    try {
-      const response = await fetch(link.href, { signal, cache: "no-store" });
-      if (!signal.aborted) await showConfirmation(response);
-    } catch {
-      if (!signal.aborted) showMessage("Could not open this item. Refresh the page and try again.");
-    }
-  });
-
-  itemDialog.addEventListener("click", event => {
-    const dismiss = event.target.closest("[data-dismiss]");
-    if (dismiss) event.preventDefault();
-    if (!submitting && (dismiss || event.target === itemDialog)) itemDialog.close();
-  });
-  itemDialog.addEventListener("cancel", event => {
-    if (submitting) event.preventDefault();
-  });
-  itemDialog.addEventListener("close", () => {
-    loading?.abort();
-    content.replaceChildren();
-  });
-
-  itemDialog.addEventListener("submit", async event => {
-    event.preventDefault();
-    if (submitting) return;
-    submitting = true;
-    closeButton.disabled = true;
-    const form = event.target;
-    const button = form.querySelector("button[type=submit]");
+    const button = form.querySelector("button:not([type=button])");
     button.disabled = true;
+    form.querySelector("[data-download-error]")?.remove();
     try {
-      const response = await fetch(form.action, {
-        method: "POST", body: new FormData(form), headers: { "X-Item-Dialog": "1" }
-      });
-      if (response.ok && response.headers.get("content-type")?.includes("application/json")) {
-        const { destination } = await response.json();
-        location.assign(destination);
+      const response = await fetch(form.action, {method:"POST", body:new FormData(form)});
+      if (!response.ok) {
+        const alert = document.createElement("p");
+        alert.dataset.downloadError = "";
+        alert.setAttribute("role", "alert");
+        form.append(alert);
+        if (response.status === 429) keyCountdown(alert, Number(response.headers.get("Retry-After")));
+        else alert.textContent = response.status === 403 ? await response.text() : "Download unavailable.";
         return;
       }
-      if (response.status === 403) await showConfirmation(response);
-      else showMessage("This item is no longer available. Refresh the page.");
+      const link = document.createElement("a");
+      const disposition = response.headers.get("Content-Disposition") || "";
+      const encoded = disposition.match(/filename\*=utf-8''([^;]+)/i);
+      link.download = encoded ? decodeURIComponent(encoded[1]) : disposition.match(/filename="([^"]+)"/)?.[1] || "evidence";
+      link.href = URL.createObjectURL(await response.blob());
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
     } catch {
-      showMessage("Could not confirm the change. Refresh before trying again.");
+      window.alert("Download failed. Try again.");
     } finally {
-      submitting = false;
-      closeButton.disabled = false;
+      form.querySelector("input[type=password]").value = "";
+      button.disabled = false;
     }
   });
-}
+});

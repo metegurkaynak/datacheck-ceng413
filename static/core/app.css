@@ -151,7 +151,7 @@ td .trash-link { margin-left:12px; }
 
 /* Shared alignment for the two actions at the foot of each epic. */
 .epic-card .actions { display:flex; align-items:center; flex-wrap:nowrap; gap:16px; }
-.epic-card .actions > a:is(.text-link,.trash-link) {
+.epic-card .actions > :is(.text-link,.trash-link) {
   display:inline-flex; align-items:center; height:32px; padding:0; margin:0;
   font-weight:600; font-family:inherit; font-size:13px; line-height:18px;
   letter-spacing:normal; border:0; text-decoration:none;
@@ -211,3 +211,15 @@ body:has(#item-dialog[open]) { overflow:hidden; }
   .recovery-table .action { width:186px; }
   .recovery-actions { grid-template-columns:1fr; gap:6px; }
 }
+
+button[data-confirm-item] { cursor:pointer; font-family:inherit; }
+button.trash-link { border:0; padding:0; background:transparent; }
+button.add-action { background-color:white; }
+
+.confirm-body p.key-error {
+  margin:4px 0 0; padding:10px 12px; border:1px solid #efb5bb;
+  border-radius:8px; background:#fff2f4; color:#982331; font-weight:600;
+}
+.confirm-body #trash-key[aria-invalid="true"] { border-color:#ac3845; }
+.confirm-body #trash-key[aria-invalid="true"]:focus { box-shadow:0 0 0 3px rgb(172 56 69 / 16%); }
+[data-download-error], [data-save-error][role=alert] { color:#982331; background:#fff2f4; border:1px solid #efb5bb; padding:10px; border-radius:8px; }

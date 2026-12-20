@@ -27,10 +27,32 @@ class TrashTests(TestCase):
 
     def change(self, kind, item, action="move"):
         url = reverse("trash_change", args=[kind, item.pk, action])
-        self.assertContains(self.client.get(url), 'name="trash_key"')
+        page = self.client.get(url)
+        self.assertContains(page, 'name="trash_key"')
         response = self.client.post(url, {"trash_key": "test-key", "confirm": action})
         self.assertRedirects(response, reverse("trash"))
         self.assertEqual(type(item).objects.filter(pk=item.pk).exists(), action == "restore")
+
+    def test_key_required_every_time(self):
+        for action in ["move", "restore", "move", "purge"]:
+            url = reverse("trash_change", args=["sprint", self.sprint.pk, action])
+            page = self.client.get(url)
+            self.assertContains(page, 'name="trash_key"')
+            data = {"confirm": action}
+            if action == "purge":
+                data["ticket"] = page.context["ticket"]
+            self.assertEqual(self.client.post(url, data).status_code, 403)
+            rejected = self.client.post(url, {**data, "trash_key": "wrong"})
+            self.assertContains(rejected, 'class="key-error"', status_code=403)
+            self.assertContains(rejected, 'aria-invalid="true"', status_code=403)
+            self.assertContains(rejected, "Invalid Team Key.", status_code=403)
+            self.assertEqual(self.client.post(url, {**data, "trash_key": "test-key"}).status_code, 302)
+
+    @override_settings(DEBUG=True, TRASH_KEY="")
+    def test_local_no_key_is_locked(self):
+        url = reverse("trash_change", args=["sprint", self.sprint.pk, "move"])
+        self.assertContains(self.client.get(url), "Team Key is not configured")
+        self.assertEqual(self.client.post(url, {"confirm": "move"}).status_code, 403)
 
     def expire(self):
         with patch("core.trash.timezone.now", return_value=timezone.now()+timedelta(days=15, seconds=1)):
@@ -121,6 +143,25 @@ class TrashTests(TestCase):
         self.assertEqual(self.req.current_status, "VERIFIED")
         self.assertContains(self.client.get(url), "Download Evidence")
 
+    def test_every_action_opens_in_place(self):
+        finalize_run(self.run, {self.result.pk: ("PASSED", "Reviewed")})
+        for kind, obj in [("project", self.project), ("epic", self.epic),
+                          ("sprint", self.sprint), ("requirement", self.req),
+                          ("test", self.case), ("step", self.step),
+                          ("run", self.run), ("evidence", self.file)]:
+            with self.subTest(kind=kind):
+                url = reverse("trash_change", args=[kind, obj.pk, "move"])
+                page = self.client.get(self.client.get(url).context["back"])
+                self.assertContains(page, f'aria-controls="item-dialog" data-confirm-item="{url}"')
+                self.assertNotContains(page, f'href="{url}"')
+                self.assertContains(page, '<dialog id="item-dialog"')
+        self.change("sprint", self.sprint)
+        page = self.client.get(reverse("trash"))
+        for action in ("restore", "purge"):
+            url = reverse("trash_change", args=["sprint", self.sprint.pk, action])
+            self.assertContains(page, f'data-confirm-item="{url}"')
+            self.assertNotContains(page, f'href="{url}"')
+
     def test_active_views_offer_trash(self):
         for kind, obj in [("requirement",self.req),("test",self.case),("sprint",self.sprint),("project",self.project)]:
             self.assertContains(self.client.get(reverse(kind+"_detail", args=[obj.pk])),
@@ -144,6 +185,8 @@ class TrashTests(TestCase):
                           ("run", self.run), ("evidence", self.file)]:
             with self.subTest(kind=kind):
                 page = self.client.get(reverse("trash_change", args=[kind, obj.pk, "move"]))
+                self.assertContains(page, 'name="trash_key"')
+                self.assertEqual(self.client.post(page.wsgi_request.path, {"confirm": "move"}).status_code, 403)
                 self.assertContains(page, "15 days")
                 self.assertContains(page, "Cancel")
                 self.assertEqual(self.client.get(page.context["back"]).status_code, 200)
@@ -218,3 +261,43 @@ class TrashTests(TestCase):
         self.assertFalse(Sprint.all_objects.exists())
         self.assertTrue(Requirement.objects.exists())
         self.assertTrue(TestRun.objects.exists())
+
+    def test_timeout_every_five_and_reset(self):
+        from django.test import Client
+        url = reverse("trash_change", args=["sprint", self.sprint.pk, "move"])
+        self.client.get(url)
+        now = timezone.now()
+        for minutes in (1, 5, 15, 30, 60, 120, 240, 480, 480):
+            with patch("core.key_limits.timezone.now", return_value=now):
+                for left in (4, 3, 2, 1):
+                    page = self.client.post(url, {"confirm":"move", "trash_key":"bad"})
+                    self.assertContains(page, f"{left} attempt", status_code=403)
+                blocked = self.client.post(url, {"confirm":"move", "trash_key":"bad"})
+                self.assertEqual(blocked.status_code, 429)
+                self.assertEqual(blocked["Retry-After"], str(minutes * 60))
+                self.assertContains(self.client.get(url), 'Too many incorrect')
+                self.assertEqual(self.client.post(url, {"confirm":"move", "trash_key":"test-key"}).status_code,429)
+                self.assertNotContains(Client().get(url), 'Too many incorrect')
+            now += timedelta(minutes=minutes)
+        with patch("core.key_limits.timezone.now", return_value=now):
+            self.assertEqual(self.client.post(url, {"confirm":"move", "trash_key":"test-key"}).status_code,302)
+            restore = reverse("trash_change", args=["sprint", self.sprint.pk, "restore"])
+            for _ in range(5):
+                page = self.client.post(restore, {"confirm":"restore", "trash_key":"bad"})
+            self.assertEqual(page["Retry-After"], "60")
+
+    @override_settings(EVIDENCE_KEY="test-only")
+    def test_shared_evidence_limit_separate_from_trash(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        review = reverse("run_review", args=[self.run.pk])
+        self.client.get(review)
+        def upload(key):
+            return self.client.post(review, {
+                f"status_{self.result.pk}": "PASSED", f"note_{self.result.pk}": "Checked",
+                f"evidence_{self.result.pk}": SimpleUploadedFile("x.log", b"test"), "evidence_key": key})
+        for _ in range(4):
+            upload("wrong")
+        response = self.client.post(reverse("download_evidence", args=[self.result.pk]), {"evidence_key":"wrong"})
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(upload("test-only").status_code, 429)
+        self.change("sprint", self.sprint)

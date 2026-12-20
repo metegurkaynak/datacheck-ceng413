@@ -56,7 +56,7 @@ Evidence is stored in the application database. Each file is limited to 512 KiB.
 ### Recently Deleted release (migration 0004_delete_and_trash)
 
 - Back up the database before deployment. Run python manage.py migrate before serving requests. The migration preserves existing per-project requirement numbers. Deleted numbers are not reused. Keep RUN_MIGRATIONS enabled for the standard single-replica setup.
-- Add DATACHECK_TRASH_KEY as a private environment secret, distinct from DATACHECK_EVIDENCE_KEY. Never commit either value. Without the trash key, the deployed app disables move and restore. Only localhost in debug mode works without a configured trash key. This is a shared authorization key, not per-user access control.
+- Add DATACHECK_TRASH_KEY as a private environment secret, distinct from DATACHECK_EVIDENCE_KEY. Never commit either value. Without the trash key, the deployed app disables move and restore. The same rule applies on localhost. This is a shared authorization key, not per-user access control.
 - A confirmed move to Recently Deleted starts a 15-day deadline for the entire owned subtree, including saved runs and attachments. Changing or removing the key does not stop previously scheduled deletion. Keep the key available for restores.
 - The supplied WSGI processes start cleanup after loading Django, then retry at five-minute intervals. Leave Gunicorn preload disabled. Check logs for "Recently Deleted cleanup failed" and verify the health endpoints after rollout. If no worker runs, expired rows are cleaned on the next startup.
 - Smoke test with disposable records. Confirm that cancelling leaves records untouched, then move and restore one item. Do not test permanent deletion on real project data.
@@ -64,3 +64,11 @@ Evidence is stored in the application database. Each file is limited to 512 KiB.
 ### Immediate deletion
 
 A holder of DATACHECK_TRASH_KEY can now permanently delete records from Recently Deleted before the automatic deadline. Restrict this key to trusted team members. Test only with disposable records. This update requires no additional migration over v9.
+
+### Team Keys
+
+Every delete, restore and permanent delete requires DATACHECK_TRASH_KEY, including attachment deletion. Evidence upload and download require DATACHECK_EVIDENCE_KEY. Both keys are independent. The local launchers generate temporary keys when unset and display only these temporary values in the local terminal. Keep the terminal private.
+
+### Repeated incorrect keys
+
+Apply migration 0005_keyattempts before serving requests. Each group of five incorrect entries triggers a wait of 1, 5, 15, 30, 60, 120, 240, then 480 minutes (maximum). A correct key after the wait resets the progression. Attempts during a wait do not extend it. Database counters are scoped to the browser cookie and key category. Uploads and downloads share one category. Delete, permanent delete and restore share another. Clearing cookies or changing browsers starts a separate counter. This is a demo safeguard, not account-level enforcement. Cleanup removes inactive counters after 30 days.

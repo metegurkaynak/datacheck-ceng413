@@ -18,8 +18,8 @@
     <td>{{ row.deleted_on|date:"d M Y, H:i" }}</td>
     <td>{{ row.deadline|date:"d M Y, H:i" }}</td>
     <td>{% if row.expired %}Expired{% else %}<div class="recovery-actions">
-      <a class="add-action" data-confirm-item href="{% url 'trash_change' row.kind row.pk 'restore' %}">Restore</a>
-      <a class="add-action purge-link" data-confirm-item href="{% url 'trash_change' row.kind row.pk 'purge' %}">Delete Permanently</a>
+      <button type="button" class="add-action" aria-haspopup="dialog" aria-controls="item-dialog" data-confirm-item="{% url 'trash_change' row.kind row.pk 'restore' %}">Restore</button>
+      <button type="button" class="add-action purge-link" aria-haspopup="dialog" aria-controls="item-dialog" data-confirm-item="{% url 'trash_change' row.kind row.pk 'purge' %}">Delete Permanently</button>
     </div>{% endif %}</td>
   </tr>
   {% empty %}<tr><td colspan="5"><div class="empty">No recently deleted items.</div></td></tr>{% endfor %}

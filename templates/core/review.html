@@ -22,7 +22,7 @@
 </section>{% endfor %}<div class="form-actions"><button class="button" type="submit">Save QA Results</button><a class="button button--secondary" href="{% url 'test_detail' run.test_case_id %}">Review Later</a>
   <button class="button button--secondary" type="submit" form="cancel-draft">Cancel Draft</button>
 </div></form>
-<form id="cancel-draft" hidden method="post" action="{% url 'draft_state' run.pk %}" data-confirm="Cancel this draft? Unsaved notes and file selections will be lost.">
+<form id="cancel-draft" hidden method="post" action="{% url 'draft_state' run.pk %}" data-confirm="Cancel This Draft?" data-action="Cancel Draft" data-detail="Unsaved notes and file selections will be lost.">
   {% csrf_token %}<input type="hidden" name="action" value="cancel">
 </form>
 {% endblock %}

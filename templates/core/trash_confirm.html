@@ -15,14 +15,15 @@
       <p>You can restore this item for 15 days unless you permanently delete it sooner.</p>
     {% endif %}
   </div>
-  {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
-  {% if locked %}<p>Deletion and recovery are disabled. Contact your workspace administrator.</p>
+  {% if locked %}<p>Team Key is not configured. Deletion and recovery are disabled. Contact your workspace administrator.</p>
   {% else %}
     <form method="post" action="{{ request.path }}">{% csrf_token %}
       <input type="hidden" name="confirm" value="{{ action }}">
       {% if permanent %}<input type="hidden" name="ticket" value="{{ ticket }}">{% endif %}
-      {% if needs_key %}<div class="field"><label for="trash-key">Team Key</label>
-        <input id="trash-key" name="trash_key" type="password" autocomplete="off" required></div>{% endif %}
+      <div class="field"><label for="trash-key">Team Key</label>
+        <input id="trash-key" name="trash_key" type="password" autocomplete="off" {% if error %}aria-invalid="true" aria-describedby="key-error key-help"{% else %}aria-describedby="key-help"{% endif %} required>
+        {% if error %}<p class="key-error" id="key-error" data-wait="{{ wait|default:0 }}" role="alert">{{ error }}{% if wait %} Retry in {{ wait }} seconds.{% endif %}</p>{% endif %}
+        <small class="muted" id="key-help">Enter the team key to confirm this action.</small></div>
       <div class="form-actions">
         <a class="button button--secondary" data-dismiss href="{{ back }}">Cancel</a>
         {% if restoring %}<button class="button" type="submit">Restore</button>

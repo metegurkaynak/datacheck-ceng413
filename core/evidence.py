@@ -1,21 +1,16 @@
 from pathlib import Path
-from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.utils.crypto import constant_time_compare
+from .key_limits import check_key
 from .models import Evidence
-
-
-def authorized(request):
-    return bool(settings.EVIDENCE_KEY) and constant_time_compare(
-        request.POST.get("evidence_key", ""), settings.EVIDENCE_KEY
-    )
 
 
 def attachments(request, run):
     if not request.FILES:
         return []
-    if not authorized(request):
-        raise ValidationError("Evidence access denied. Check the team key and reselect files.")
+    error, wait = check_key(request, "evidence")
+    if error:
+        request.key_wait = wait
+        raise ValidationError(error)
     if len(request.FILES) > 4:
         raise ValidationError("Attach at most four evidence files per run.")
     fields = {f"evidence_{step.pk}": step for step in run.step_results.all()}

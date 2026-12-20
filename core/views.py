@@ -11,6 +11,7 @@ from django.urls import resolve, reverse
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
 from . import forms, evidence
+from .key_limits import check_key
 from .models import Evidence
 from django.views.decorators.debug import sensitive_post_parameters
 from .csv_engine import CSVValidationError
@@ -298,7 +299,11 @@ def run_review(request, pk):
             return saved(request, reverse("run_detail", args=[pk]), reverse("test_detail", args=[run.test_case_id]))
         except ValidationError as exc:
             form.add_error(None, exc)
-    return render(request, "core/review.html", {"run": run, "project": project, "form": form, "cards": form.cards(), "uploads_enabled": bool(settings.EVIDENCE_KEY)})
+    response = render(request, "core/review.html", {"run": run, "project": project, "form": form, "cards": form.cards(), "uploads_enabled": bool(settings.EVIDENCE_KEY)})
+    if getattr(request, "key_wait", 0):
+        response.status_code = 429
+        response["Retry-After"] = str(request.key_wait)
+    return response
 
 
 @require_GET
@@ -349,8 +354,13 @@ def sample_download(request, name):
 @require_POST
 @sensitive_post_parameters("evidence_key")
 def download_evidence(request, pk):
-    if not evidence.authorized(request):
-        return HttpResponse("Invalid team key. Go back and retry.", status=403)
+    error, wait = check_key(request, "evidence")
+    if error:
+        response = HttpResponse(error, status=429 if wait else 403, content_type="text/plain")
+        if wait:
+            response["Retry-After"] = str(wait)
+            response.write(f" Retry in {wait} seconds.")
+        return response
     item = get_object_or_404(Evidence, result_id=pk, result__run__state=TestRun.State.FINAL)
     from django.utils.http import content_disposition_header
     response = HttpResponse(bytes(item.data), content_type="application/octet-stream")

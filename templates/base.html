@@ -8,6 +8,7 @@
   <title>DataCheck · {% block title %}Quality Workspace{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="{% static 'core/favicon.svg' %}">
   <link rel="stylesheet" href="{% static 'core/app.css' %}">
+  <script src="{% static 'core/confirmation.js' %}" defer></script>
   <script src="{% static 'core/app.js' %}" defer></script>
 </head>
 <body{% if board_url %} data-board-url="{{ board_url }}"{% endif %}>
@@ -35,6 +36,16 @@
       {% block content %}{% endblock %}
     </main>
   </div>
+  <template id="draft-confirmation">
+    <section class="panel confirm-body">
+      <h1 id="confirm-title"></h1>
+      <p id="confirm-description"></p>
+      <div class="form-actions">
+        <button type="button" class="button button--secondary" data-dismiss>Go Back</button>
+        <button type="button" class="button" data-proceed></button>
+      </div>
+    </section>
+  </template>
   <dialog id="item-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-description">
     <button type="button" class="dialog-close" data-dismiss aria-label="Close">×</button>
     <div class="dialog-content"></div>

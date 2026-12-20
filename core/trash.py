@@ -9,7 +9,9 @@ from django.http import HttpResponse, JsonResponse
 from django.urls import reverse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.utils.crypto import constant_time_compare
+from .key_limits import check_key, remaining
+from .models import KeyAttempts
+from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_http_methods
 from .models import Project, Epic, Requirement, Sprint, TestCase, TestStep, TestRun, Evidence
@@ -39,6 +41,7 @@ def describe(obj):
 
 
 def purge_expired():
+    KeyAttempts.objects.filter(updated__lt=timezone.now()-timedelta(days=30)).delete()
     cutoff = timezone.now() - RETENTION
     for model, _, _ in KINDS.values():
         expired = model.all_objects.filter(trashed_at__lte=cutoff)
@@ -71,6 +74,7 @@ def trash_list(request):
     return render(request, "core/trash.html", {"rows": sorted(rows, key=lambda row: row["deadline"])})
 
 
+@never_cache
 @sensitive_post_parameters("trash_key")
 @require_http_methods(["GET", "POST"])
 @transaction.atomic
@@ -86,7 +90,6 @@ def change(request, kind, pk, action):
     item = get_object_or_404(items, pk=pk)
     if (restoring or permanent) and item.trashed_at + RETENTION <= timezone.now():
         return HttpResponse("The 15-day recovery period has ended.", status=410)
-    local = settings.DEBUG and not settings.TRASH_KEY and request.META.get("REMOTE_ADDR") in ("127.0.0.1","::1")
     if restoring or permanent:
         back = reverse("trash")
     elif kind == "epic":
@@ -100,18 +103,24 @@ def change(request, kind, pk, action):
     else:
         back = reverse(kind + "_detail", args=[pk])
     context = {"back": back, "item_id": pk, "label": label, "name": describe(item), "scope": scope, "restoring": restoring,
-               "locked": not local and not settings.TRASH_KEY, "needs_key": not local}
+               "locked": not settings.TRASH_KEY}
     context.update(action=action, permanent=permanent)
     if permanent:
         # Bind irreversible confirmation to this specific deletion, even across restores.
         identity = [kind, pk, item.trashed_at.isoformat()]
         context["ticket"] = signing.dumps(identity, salt="trash.purge")
     if request.method == "GET":
+        context["wait"] = remaining(request, "trash")
+        if context["wait"]:
+            context["error"] = "Too many incorrect attempts."
         return render(request, "core/trash_confirm.html", context)
-    if not local and (not settings.TRASH_KEY or not constant_time_compare(
-            request.POST.get("trash_key", ""), settings.TRASH_KEY)):
-        context["error"] = "Invalid key or action disabled."
-        return render(request, "core/trash_confirm.html", context, status=403)
+    error, wait = check_key(request, "trash")
+    if error:
+        context.update(error=error, wait=wait)
+        response = render(request, "core/trash_confirm.html", context, status=429 if wait else 403)
+        if wait:
+            response["Retry-After"] = str(wait)
+        return response
     if request.POST.get("confirm") != action:
         return HttpResponse("Confirmation required.", status=400)
     if permanent:

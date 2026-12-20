@@ -288,3 +288,11 @@ class Evidence(Trashable):
     result = models.OneToOneField(StepResult, on_delete=models.CASCADE, related_name="evidence")
     name = models.CharField(max_length=180)
     data = models.BinaryField()
+
+
+class KeyAttempts(models.Model):
+    bucket = models.CharField(max_length=64, primary_key=True)
+    failures = models.PositiveSmallIntegerField(default=0)
+    level = models.PositiveSmallIntegerField(default=0)
+    until = models.DateTimeField(null=True)
+    updated = models.DateTimeField(auto_now=True, db_index=True)
